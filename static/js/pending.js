@@ -1,7 +1,7 @@
 // Swaps wait on the server. Paint the placeholders the moment the request
 // leaves, so a tab or a shelf does not sit on the previous list.
 
-const caps = { books: 18, tracks: 6 };
+const caps = { books: 24, tracks: 6 };
 
 const shownCount = (node) => {
   if (!node) return null;

@@ -2,7 +2,7 @@
 {% if tracks %}
   <div class="row g-4 justify-content-center{% if page > 1 %} mt-0{% endif %}">
     {% for track in tracks %}
-      <div class="md:col-6">
+      <div class="md:col-6 lg:col-4">
         {% track_card track %}
       </div>
     {% endfor %}

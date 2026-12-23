@@ -99,16 +99,17 @@
                  aria-pressed="false">{{ chip.name }} <span class="discover-chip-count">{{ chip.count }}</span></a>
             {% endfor %}
             {% if extra_tags %}
+              {% for chip in extra_tags %}
+                <a class="tag-more-chip btn-sm rounded-pill btn-outline theme-secondary"
+                   href="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+                   hx-get="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}"
+                   hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q">{{ chip.name }} <span class="discover-chip-count">{{ chip.count }}</span></a>
+              {% endfor %}
               <details class="tag-more">
-                <summary class="btn-text btn-sm">{{ extra_tags|length }} more topics</summary>
-                <span class="d-inline-flex flex-wrap justify-content-center gap-2 mt-2">
-                  {% for chip in extra_tags %}
-                    <a class="btn-sm rounded-pill btn-outline theme-secondary"
-                       href="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-                       hx-get="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}"
-                       hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q">{{ chip.name }} <span class="discover-chip-count">{{ chip.count }}</span></a>
-                  {% endfor %}
-                </span>
+                <summary class="btn-text btn-sm">
+                  <span class="tag-more-more">{{ extra_tags|length }} more topics</span>
+                  <span class="tag-more-less">Fewer topics</span>
+                </summary>
               </details>
             {% endif %}
           </div>

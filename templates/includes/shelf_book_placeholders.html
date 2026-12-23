@@ -1,8 +1,8 @@
 <h2 class="h5 text-center" data-placeholder-heading aria-hidden="true">&nbsp;</h2>
 <div class="row g-3 justify-content-center" aria-busy="true" aria-label="Loading books">
-  {% for _ in "123456789abcdefghi" %}
+  {% for _ in "123456789abcdefghijklmno" %}
     {% if full or forloop.counter <= count %}
-      <div class="col-6 sm:col-4 lg:col-2" data-placeholder-item>
+      <div class="col-4 md:col-2 xl:col-1" data-placeholder-item>
         <div class="cover rounded is-pending">
           <span class="cover-spinner" role="status">
             <span class="spinner-border spinner-sm" aria-hidden="true"></span>

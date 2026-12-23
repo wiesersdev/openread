@@ -24,7 +24,7 @@
           <span class="visually-hidden">Toggle menu</span>
         </button>
       {% endif %}
-      <div class="menu" data-bs-theme="light">
+      <div class="menu">
         {% for value, label in statuses.choices %}
           {% if reading and value != reading.status or not reading and value != "want" %}
             <form method="post" action="{% url 'bookshelf:status' book.slug %}" hx-post="{% url 'bookshelf:status' book.slug %}" hx-target="#book-status" hx-swap="outerHTML">

@@ -1,9 +1,11 @@
 {% load static openread %}
 <!doctype html>
-<html lang="en" data-bs-theme="light">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <script src="{% static 'js/theme.js' %}"></script>
     <title>{% block title %}Account · OpenRead{% endblock %}</title>
     <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="48x48">
     <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
@@ -13,8 +15,11 @@
     <link rel="stylesheet" href="{% static 'css/openread.css' %}">
     <link rel="stylesheet" href="{% static 'css/auth.css' %}">
   </head>
-  <body class="auth-scene d-flex flex-column min-vh-100">
+  <body class="auth-scene position-relative d-flex flex-column min-vh-100">
     {% include "includes/messages.html" %}
+    <div class="position-absolute top-0 end-0 p-3">
+      {% include "includes/theme_switcher.html" %}
+    </div>
     <div class="d-flex align-items-center flex-grow-1 py-4">
     <main class="w-100 mx-auto p-3" style="max-width: {% block width %}330px{% endblock %}">
       <a href="{% url 'home' %}" class="d-inline-flex align-items-center gap-2 fs-4 fw-bold text-body text-decoration-none mb-3">
