@@ -377,7 +377,7 @@ def test_theme_switcher_offers_light_dark_and_system(client):
     assert 'data-bs-theme-value="light"' in page
     assert 'data-bs-theme-value="dark"' in page
     assert 'data-bs-theme-value="auto"' in page
-    assert "data-bs-theme=\"light\"" not in page.split("<body", 1)[0]
+    assert 'data-bs-theme="light"' not in page.split("<body", 1)[0]
 
     login = client.get(reverse("account_login")).content.decode()
     assert 'src="/static/js/theme.js"' in login
