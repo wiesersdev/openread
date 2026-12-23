@@ -1,5 +1,19 @@
 /* The few rules Bootstrap doesn't cover. Everything else is stock Bootstrap 6. */
 
+/* Primary is Bootstrap's dark (inverse): dark on a light page, light on a dark one. */
+:root,
+:host {
+  --bs-primary-base: var(--bs-inverse-base);
+  --bs-primary-fg: var(--bs-inverse-fg);
+  --bs-primary-fg-emphasis: var(--bs-inverse-fg-emphasis);
+  --bs-primary-bg: var(--bs-inverse-bg);
+  --bs-primary-bg-subtle: var(--bs-inverse-bg-subtle);
+  --bs-primary-bg-muted: var(--bs-inverse-bg-muted);
+  --bs-primary-border: var(--bs-inverse-border);
+  --bs-primary-focus-ring: var(--bs-inverse-focus-ring);
+  --bs-primary-contrast: var(--bs-inverse-contrast);
+}
+
 .navbar {
   --bs-navbar-min-height: 0;
   --bs-navbar-brand-padding-y: 0;
@@ -241,8 +255,8 @@ footer .footer-brand:hover {
 }
 
 .edition-original {
-  background: #e7f1ff;
-  color: #0a58ca;
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-fg-emphasis);
   font-weight: 500;
 }
 
@@ -590,7 +604,7 @@ body:has(> .navbar) #flash {
   align-items: center;
   justify-content: center;
   background: #fff;
-  color: #0d6efd;
+  color: var(--bs-primary-bg);
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
@@ -602,7 +616,7 @@ body:has(> .navbar) #flash {
 }
 
 .track-backdrop-choice:has(input:checked) .track-backdrop-swatch {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0d6efd;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bs-primary-bg);
 }
 
 .track-backdrop-choice:has(input:checked) .track-backdrop-name {
@@ -610,7 +624,7 @@ body:has(> .navbar) #flash {
 }
 
 .track-backdrop-choice:has(input:focus-visible) .track-backdrop-swatch {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0d6efd;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bs-primary-bg);
 }
 
 .track-backdrop-photo:not(.has-picture) {
