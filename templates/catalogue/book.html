@@ -71,7 +71,7 @@
       {% if readers %}
         <div class="avatar-stack">
           {% for row in readers|slice:":5" %}
-            <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-accent' 'theme-success' 'theme-info' 'theme-warning' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {{ row.get_status_display }}">
+            <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-secondary' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {{ row.get_status_display }}">
               {% if row.user.photo %}
                 <img class="avatar-img" src="{{ row.user.photo.url }}" alt="{{ row.user.name }}, {{ row.get_status_display }}">
               {% else %}
