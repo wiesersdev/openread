@@ -30,7 +30,7 @@
       {% endif %}
       <div class="row g-4 text-start justify-content-center">
         {% for track in tracks %}
-          <div class="md:col-6">
+          <div class="md:col-6 lg:col-4">
             {% track_card track showcase=True %}
           </div>
         {% endfor %}
@@ -99,8 +99,8 @@
       <p><a href="{% url 'discover' %}?view=books">All books</a></p>
       <div id="home-books" hx-get="{% url 'home' %}" hx-trigger="revealed" hx-swap="innerHTML">
         <div class="row g-3 justify-content-center" aria-busy="true" aria-label="Loading books">
-          {% for _ in "123456789" %}
-            <div class="col-4 sm:col-3 lg:col-2">
+          {% for _ in "123456789abc" %}
+            <div class="col-4 md:col-2 xl:col-1">
               <div class="cover rounded is-pending">
                 <span class="cover-spinner" role="status">
                   <span class="spinner-border spinner-sm" aria-hidden="true"></span>

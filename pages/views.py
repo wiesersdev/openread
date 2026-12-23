@@ -24,12 +24,18 @@ PAGE = 108
 TRACK_PAGE = 12
 
 
-def _shelf_books(request, limit: int = 9):
+def _shelf_books(request, limit: int = 12):
     languages = reading_languages(request)
     approachable = for_languages(works_for_cards(languages).filter(difficulty="approachable"), languages)
     works = list(with_editions(with_covers(approachable)).order_by("slug")[:limit])
-    if not works:
-        works = list(books_for_discover(limit=limit, languages=languages))
+    if len(works) < limit:
+        seen = {work.pk for work in works}
+        for work in books_for_discover(limit=limit + len(seen), languages=languages):
+            if work.pk in seen:
+                continue
+            works.append(work)
+            if len(works) == limit:
+                break
     return present_works(works=works, languages=languages)
 
 

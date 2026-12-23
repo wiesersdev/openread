@@ -33,6 +33,33 @@ def test_home_and_health(client):
     assert health.json()["status"] == "ok"
 
 
+def test_home_shows_a_full_row_of_books(client):
+    from catalogue.services import work_create
+
+    for index in range(4):
+        work = work_create(
+            title=f"Easy book {index}",
+            author_name="Ada Writer",
+            year=1900 + index,
+            difficulty="approachable",
+        )
+        _with_cover(work)
+        _with_edition(work, f"97801414395{index:02d}")
+    for index in range(10):
+        work = work_create(
+            title=f"Other book {index}",
+            author_name="Ada Writer",
+            year=1910 + index,
+            difficulty="challenging",
+        )
+        _with_cover(work)
+        _with_edition(work, f"97801414396{index:02d}")
+
+    page = client.get(reverse("home"), HTTP_HX_REQUEST="true").content.decode()
+    assert page.count('href="/books/') == 12
+    assert "Easy book 0" in page
+
+
 def test_signup_creates_a_reader_and_a_welcome(client):
     response = client.post(
         reverse("account_signup"),
@@ -85,7 +112,7 @@ def test_placeholders_follow_the_catalogue_size(client, book):
     assert tracks.content.count(b"track-card-pending") == 8
 
     books = client.get(reverse("discover"), {"view": "books"})
-    assert books.content.count(b"is-pending") == 19
+    assert books.content.count(b"is-pending") == 25
 
 
 def test_an_owner_picks_the_track_background(reader_client, reader, book):
@@ -331,6 +358,48 @@ def test_bootstrap_loads_from_the_app(client):
     assert 'from "../vendor/bootstrap.bundle.min.js"' in (root / "book-dialog.js").read_text()
 
 
+def test_mobile_navigation_uses_a_bottom_tab_bar(client):
+    page = client.get(reverse("discover")).content.decode()
+    assert 'class="app-tabs' in page
+    assert "navbar-toggler" not in page
+    assert 'id="site-nav"' not in page
+    assert ">Discover<" in page
+    assert ">Shelf<" in page
+
+    login = client.get(reverse("account_login")).content.decode()
+    assert "app-tabs" not in login
+
+
+def test_theme_switcher_offers_light_dark_and_system(client):
+    page = client.get(reverse("home")).content.decode()
+    assert 'src="/static/js/theme.js"' in page
+    assert 'id="theme-switcher"' in page
+    assert 'data-bs-theme-value="light"' in page
+    assert 'data-bs-theme-value="dark"' in page
+    assert 'data-bs-theme-value="auto"' in page
+    assert 'data-bs-theme="light"' not in page.split("<body", 1)[0]
+
+    login = client.get(reverse("account_login")).content.decode()
+    assert 'src="/static/js/theme.js"' in login
+    assert 'id="theme-switcher"' in login
+
+
+def test_more_topics_keeps_extra_badges_in_the_chip_row(client):
+    for index in range(16):
+        track = track_create(owner=None, title=f"Topic track {index}", description="A subject.", works=[])
+        track.tags = [f"topic {index:02d}"]
+        track.save(update_fields=["tags"])
+
+    page = client.get(reverse("discover")).content.decode()
+    assert "2 more topics" in page
+    assert 'class="tag-more-chip ' in page
+    details = page.split('<details class="tag-more">', 1)[1].split("</details>", 1)[0]
+    assert "tag-more-chip" not in details
+    assert "Fewer topics" in details
+    assert "rounded-pill" not in details
+    assert "btn-text" in details
+
+
 def test_discover_is_one_page_and_a_book_opens_from_it(client, book):
     page = client.get(reverse("discover")).content.decode()
     assert "Discover" in page
@@ -400,7 +469,7 @@ def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
     assert 'id="placeholder-shelf-books"' in page
     assert 'id="placeholder-shelf-tracks"' in page
     shelf_books = page.split('id="placeholder-shelf-books"', 1)[1].split("</template>", 1)[0]
-    assert "lg:col-2" in shelf_books
+    assert "xl:col-1" in shelf_books
     assert "data-placeholder-heading" in shelf_books
     assert 'class="books"' not in shelf_books
     assert ">Import<" not in page

@@ -1,7 +1,7 @@
 {% load openread %}
 <div class="row g-4 justify-content-center">
   {% for row in rows %}
-    <div class="md:col-6">
+    <div class="md:col-6 lg:col-4">
       {% track_card row.track %}
       <p class="small fg-3 mt-2 mb-0">{{ row.done }} of {{ row.total }}</p>
     </div>

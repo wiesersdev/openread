@@ -2,7 +2,7 @@
 <div class="row g-4 justify-content-center" aria-busy="true" aria-label="Loading tracks">
   {% for _ in "123456" %}
     {% if full or forloop.counter <= count %}
-      <div class="md:col-6" data-placeholder-item>
+      <div class="md:col-6 lg:col-4" data-placeholder-item>
         <article class="card track-card h-100 overflow-hidden placeholder-glow">
           <div class="track-card-band track-card-pending">
             <span class="spinner-border" role="status">
