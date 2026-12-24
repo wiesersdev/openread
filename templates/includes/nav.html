@@ -2,7 +2,7 @@
 <nav class="navbar md:navbar-expand sticky-top border-bottom bg-black bg-90 border-black" data-bs-theme="dark">
   <div class="container-fluid">
     <a class="navbar-brand fs-xl d-flex align-items-center gap-2" href="{% url 'home' %}" aria-label="OpenRead">
-      <img src="{% static 'img/logo.svg' %}" alt="" width="30" height="30">
+      <img src="{% static 'img/logo-light.svg' %}" alt="" width="30" height="30">
       <span class="d-none md:d-inline">Open<span class="fg-primary">Read</span></span>
     </a>
     <ul class="navbar-nav d-none md:d-flex">
@@ -16,7 +16,7 @@
     <div class="ms-auto d-flex align-items-center gap-2">
       {% include "includes/theme_switcher.html" %}
     {% if request.user.is_authenticated %}
-      <div>
+      <div class="d-none md:d-block">
         <button class="btn-icon" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
           <span class="avatar theme-primary">
             {% if request.user.photo %}
@@ -30,26 +30,10 @@
           </span>
           <span class="visually-hidden">Account menu</span>
         </button>
-        <div class="menu">
-          <a class="menu-item" href="{% url 'messaging:inbox' %}">Messages{% if unread_messages %} <span class="badge theme-danger">{{ unread_messages }}</span>{% endif %}</a>
-          <a class="menu-item" href="{{ request.user.get_absolute_url }}">Profile</a>
-          <a class="menu-item" href="{% url 'accounts:settings' %}">Settings</a>
-          <hr class="menu-divider">
-          <form method="post" action="{% url 'tracks:create' %}">
-            {% csrf_token %}
-            <button class="menu-item" type="submit">Create a track</button>
-          </form>
-          <a class="menu-item" href="{% url 'suggestions:suggest' %}">Suggest a book</a>
-          <a class="menu-item" href="{% url 'bookshelf:import' %}">Import books</a>
-          {% if request.user.is_admin %}
-            <a class="menu-item" href="{% url 'suggestions:review' %}">Review suggestions{% if pending_suggestions %} <span class="badge theme-secondary">{{ pending_suggestions }}</span>{% endif %}</a>
-          {% endif %}
-          <hr class="menu-divider">
-          <button class="menu-item" type="button" data-bs-toggle="dialog" data-bs-target="#logout-dialog">Log out</button>
-        </div>
+        {% include "includes/account_menu.html" %}
       </div>
     {% else %}
-      <div class="hstack gap-2 flex-grow-0 align-items-center">
+      <div class="hstack gap-2 flex-grow-0 align-items-center d-none md:d-flex">
         <a class="btn-outline theme-secondary btn-sm" href="{% url 'account_login' %}">Log in</a>
         <a class="btn-solid btn-styled theme-primary btn-sm" href="{% url 'account_signup' %}">Sign up</a>
       </div>
@@ -66,4 +50,28 @@
     {% include "includes/icon.html" with name="book" %}
     Shelf
   </a>
+  {% if request.user.is_authenticated %}
+    <div class="app-tab-account">
+      <button class="app-tab {% if request.path|slice:':9' == '/readers/' or request.path|slice:':9' == '/account/' or request.path|slice:':10' == '/messages/' %}active{% endif %}" type="button" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false">
+        <span class="avatar theme-primary">
+          {% if request.user.photo %}
+            <img class="avatar-img" src="{{ request.user.photo.url }}" alt="">
+          {% else %}
+            {{ request.user.initials }}
+          {% endif %}
+          {% if unread_messages %}
+            <span class="avatar-status status-message" role="img" aria-label="New message"></span>
+          {% endif %}
+        </span>
+        Account
+        <span class="visually-hidden">Account menu</span>
+      </button>
+      {% include "includes/account_menu.html" %}
+    </div>
+  {% else %}
+    <a class="app-tab {% if request.path|slice:':10' == '/accounts/' %}active{% endif %}" href="{% url 'account_login' %}" {% if request.path|slice:':10' == '/accounts/' %}aria-current="page"{% endif %}>
+      {% include "includes/icon.html" with name="person" %}
+      Account
+    </a>
+  {% endif %}
 </nav>

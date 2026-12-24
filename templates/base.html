@@ -6,12 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="The right books, in the right order. Reading tracks through a subject, a shelf, and readers to ask.">
     <meta name="theme-color" content="#ffffff">
+    {% include "includes/icons.html" %}
     <script src="{% static 'js/theme.js' %}"></script>
     <title>{% block title %}OpenRead{% endblock %}</title>
-    <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="48x48">
-    <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
-    <link rel="icon" href="{% static 'img/favicon-16.png' %}" type="image/png" sizes="16x16">
-    <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
     <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/openread.css' %}">
     {% block extra_head %}{% endblock %}

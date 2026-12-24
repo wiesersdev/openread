@@ -365,9 +365,20 @@ def test_mobile_navigation_uses_a_bottom_tab_bar(client):
     assert 'id="site-nav"' not in page
     assert ">Discover<" in page
     assert ">Shelf<" in page
+    tabs = page.split('class="app-tabs', 1)[1]
+    assert "Account" in tabs
+    assert 'href="/accounts/login/"' in tabs
 
     login = client.get(reverse("account_login")).content.decode()
     assert "app-tabs" not in login
+
+
+def test_mobile_account_tab_opens_the_account_menu(reader_client):
+    page = reader_client.get(reverse("discover")).content.decode()
+    tabs = page.split('class="app-tabs', 1)[1]
+    assert "Account" in tabs
+    assert "Account menu" in tabs
+    assert 'data-bs-placement="top-end"' in tabs
 
 
 def test_theme_switcher_offers_light_dark_and_system(client):

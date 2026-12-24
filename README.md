@@ -1,4 +1,7 @@
-<img src="static/img/logo.png" alt="OpenRead icon" width="96">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="static/img/logo-light.png">
+  <img src="static/img/logo-dark.png" alt="OpenRead icon" width="96">
+</picture>
 
 # OpenRead
 

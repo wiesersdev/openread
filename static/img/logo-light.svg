@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="OpenRead">
+  <!-- OpenRead's light mark: a black O on a white rounded tile.
+       The wash runs from white at the top to a light gray at the bottom, so it
+       reads like the dark mark's top-to-bottom gradient. The O is drawn a little
+       larger than the dark mark's O, because a black shape on white looks smaller
+       and thinner than the same white shape on black.
+       Use it on a dark background. The corners outside the tile are transparent. -->
+  <defs>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.20"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <path transform="translate(0,150) scale(0.1,-0.1)" d="M315 1488 c-199 -22 -282 -112 -305 -331 -13 -124 -13 -704 1 -825 23 -218 106 -298 332 -322 124 -13 704 -13 825 1 218 23 298 106 322 332 13 124 13 704 -1 825 -23 218 -106 298 -332 322 -113 12 -732 11 -842 -2z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="150" height="150" fill="#ffffff"/>
+    <rect width="150" height="150" fill="url(#sheen)"/>
+    <path transform="translate(0,150) scale(0.1,-0.1)" fill="none" stroke="#000000" stroke-opacity="0.12" stroke-width="2" vector-effect="non-scaling-stroke" d="M315 1488 c-199 -22 -282 -112 -305 -331 -13 -124 -13 -704 1 -825 23 -218 106 -298 332 -322 124 -13 704 -13 825 1 218 23 298 106 322 332 13 124 13 704 -1 825 -23 218 -106 298 -332 322 -113 12 -732 11 -842 -2z"/>
+  </g>
+  <g transform="translate(75,75) scale(1.48) translate(-53.5,-75.55)">
+    <path transform="translate(0,150) scale(0.1,-0.1)" fill="#000000" d="M444 976 c-80 -35 -134 -130 -134 -236 0 -145 90 -240 227 -240 132 0 223 100 223 244 0 145 -95 246 -230 245 -30 0 -69 -6 -86 -13z m159 -88 c51 -26 74 -169 39 -238 -48 -98 -188 -87 -223 17 -17 52 -7 157 17 190 36 48 110 61 167 31z"/>
+  </g>
+</svg>

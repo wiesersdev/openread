@@ -36,6 +36,15 @@
     return theme;
   };
 
+  const setIcons = (resolved) => {
+    const lightMark = resolved === "dark";
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      const href = link.getAttribute("href") || "";
+      const isLightMark = href.includes("-light");
+      link.media = isLightMark === lightMark ? "all" : "not all";
+    });
+  };
+
   const setTheme = (theme) => {
     const resolved = resolveTheme(theme);
     if (document.documentElement.getAttribute("data-bs-theme") !== resolved) {
@@ -43,6 +52,7 @@
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", resolved === "dark" ? "#212529" : "#ffffff");
+    setIcons(resolved);
   };
 
   setTheme(getPreferredTheme());
