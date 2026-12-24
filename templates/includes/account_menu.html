@@ -1,0 +1,17 @@
+<div class="menu">
+  <a class="menu-item" href="{% url 'messaging:inbox' %}">Messages{% if unread_messages %} <span class="badge theme-danger">{{ unread_messages }}</span>{% endif %}</a>
+  <a class="menu-item" href="{{ request.user.get_absolute_url }}">Profile</a>
+  <a class="menu-item" href="{% url 'accounts:settings' %}">Settings</a>
+  <hr class="menu-divider">
+  <form method="post" action="{% url 'tracks:create' %}">
+    {% csrf_token %}
+    <button class="menu-item" type="submit">Create a track</button>
+  </form>
+  <a class="menu-item" href="{% url 'suggestions:suggest' %}">Suggest a book</a>
+  <a class="menu-item" href="{% url 'bookshelf:import' %}">Import books</a>
+  {% if request.user.is_admin %}
+    <a class="menu-item" href="{% url 'suggestions:review' %}">Review suggestions{% if pending_suggestions %} <span class="badge theme-secondary">{{ pending_suggestions }}</span>{% endif %}</a>
+  {% endif %}
+  <hr class="menu-divider">
+  <button class="menu-item" type="button" data-bs-toggle="dialog" data-bs-target="#logout-dialog">Log out</button>
+</div>

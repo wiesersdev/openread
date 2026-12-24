@@ -20,6 +20,26 @@
   --bs-navbar-nav-link-padding-x: .5rem;
 }
 
+/* Dark mark on a light surface, light mark on a dark surface. */
+.logo-mark-light {
+  display: none;
+}
+
+html[data-bs-theme="dark"] .logo-mark-dark {
+  display: none;
+}
+
+html[data-bs-theme="dark"] .logo-mark-light {
+  display: inline;
+}
+
+/* In dark theme the bars use the same surface as the page. */
+html[data-bs-theme="dark"] .navbar,
+html[data-bs-theme="dark"] .app-tabs {
+  background-color: var(--bs-bg-body);
+  border-color: var(--bs-border-color);
+}
+
 .navbar > .container-fluid {
   justify-content: flex-start;
 }
@@ -36,6 +56,11 @@
   margin-left: 0.35rem;
   color: var(--bs-fg-3);
   font-weight: 500;
+}
+
+#theme-switcher,
+.navbar .btn-icon {
+  --bs-btn-bg: transparent;
 }
 
 .theme-switcher .menu-item {
@@ -126,17 +151,25 @@ fieldset > div:has(> div > label > input[type="checkbox"]) label {
   min-height: 3.75rem;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 1px solid #000;
-  background: rgb(0 0 0 / 0.9);
+  background-color: rgb(0 0 0 / 0.9);
+}
+
+.app-tab,
+.app-tab-account {
+  flex: 1 1 0;
 }
 
 .app-tab {
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
+  width: 100%;
   min-height: 3.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
   color: rgb(255 255 255 / 0.62);
   font-size: 0.7rem;
   font-weight: 600;
@@ -144,9 +177,29 @@ fieldset > div:has(> div > label > input[type="checkbox"]) label {
   text-decoration: none;
 }
 
-.app-tab .bi {
+.app-tab .bi,
+.app-tab .avatar {
   width: 1.25rem;
   height: 1.25rem;
+}
+
+.app-tab .avatar {
+  --bs-avatar-size: 1.25rem;
+  font-size: 0.55rem;
+}
+
+.app-tab-account {
+  position: relative;
+  display: flex;
+}
+
+.app-tabs .menu {
+  z-index: 1090;
+}
+
+.app-tab-account .menu {
+  /* Popper pins the menu with left, so shift it in from the screen edge. */
+  translate: calc(var(--bs-gutter-x, 1.5rem) * -0.5) 0;
 }
 
 .app-tab:hover,
