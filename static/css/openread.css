@@ -1054,7 +1054,9 @@ body:has(> .site-top) #flash {
   position: relative;
   display: flex;
   align-items: stretch;
+  justify-self: end;
   width: 100%;
+  max-width: 36rem;
   min-width: 0;
 }
 
@@ -1112,7 +1114,7 @@ body:has(> .site-top) #flash {
   min-width: 4.5rem;
   height: 2.35rem;
   padding-left: 0.55rem;
-  padding-right: 2.25rem;
+  padding-right: 4.15rem;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1266,14 +1268,12 @@ body:has(> .site-top) #flash {
   .site-top.is-searching .site-search {
     display: flex;
     grid-column: 2;
-  }
-
-  .site-search-key {
-    display: none;
+    justify-self: stretch;
+    max-width: none;
   }
 
   .site-search .form-control {
-    padding-right: 0.75rem;
+    padding-right: 4.15rem;
   }
 
   .page-discover {

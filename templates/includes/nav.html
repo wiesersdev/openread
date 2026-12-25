@@ -28,7 +28,7 @@
                placeholder="{% if nav_scope %}Search in {{ nav_scope }}{% else %}A subject, a book or an author{% endif %}"
                autocomplete="off" aria-autocomplete="list" aria-controls="search-topics" aria-expanded="false"
                {% if on_discover %}hx-get="{% url 'discover' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#results" hx-push-url="true" hx-include="closest form"{% endif %}>
-        <kbd class="site-search-key" title="Press / to search">/</kbd>
+        <kbd class="site-search-key" hidden></kbd>
       </div>
       <button class="visually-hidden" type="submit">Search</button>
       {% include "includes/search_topics.html" %}

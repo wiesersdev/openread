@@ -7,8 +7,19 @@
   const searchOpen = () => document.querySelector(".site-search-open");
   const mobileNav = () => window.matchMedia("(width < 768px)").matches;
   const searchExpanded = () => topBar()?.classList.contains("is-searching");
+  const searchCollapsed = () => {
+    const search = form();
+    return Boolean(search && getComputedStyle(search).display === "none");
+  };
+  const collapsedSearch = () => mobileNav() || searchCollapsed();
   const placeholderFor = (tags) =>
     tags ? `Search in ${tags.split(",").filter(Boolean).join(", ")}` : "A subject, a book or an author";
+  const isApple = () => {
+    const platform = navigator.userAgentData?.platform || navigator.platform || "";
+    const ua = navigator.userAgent || "";
+    return /mac|iphone|ipad|ipod|ios/i.test(platform) || /Mac|iPhone|iPad|iPod/i.test(ua);
+  };
+  const searchShortcut = () => (isApple() ? "⌘K" : "Ctrl K");
 
   const setMenu = (open) => {
     const panel = menu();
@@ -27,15 +38,38 @@
   const setMobileSearch = (open) => {
     const header = topBar();
     if (!header) return;
-    const expanded = Boolean(open && mobileNav());
+    const expanded = Boolean(open && (collapsedSearch() || searchExpanded()));
     header.classList.toggle("is-searching", expanded);
     searchOpen()?.setAttribute("aria-expanded", expanded ? "true" : "false");
     if (expanded) {
-      field()?.focus();
+      const search = field();
+      search?.focus();
+      window.requestAnimationFrame(() => search?.focus());
       return;
     }
     setMenu(false);
-    if (mobileNav()) field()?.blur();
+    if (collapsedSearch() || mobileNav()) field()?.blur();
+  };
+
+  const openSearch = () => {
+    if (collapsedSearch()) setMobileSearch(true);
+    else field()?.focus();
+  };
+
+  const menuOpen = () => Boolean(menu() && !menu().hidden);
+
+  const toggleSearch = () => {
+    if (collapsedSearch()) {
+      setMobileSearch(!searchExpanded());
+      return;
+    }
+    if (menuOpen()) {
+      setMenu(false);
+      field()?.blur();
+      return;
+    }
+    field()?.focus();
+    setMenu(true);
   };
 
   const withQuery = (href, query) => {
@@ -96,15 +130,12 @@
       setMobileSearch(false);
       return;
     }
-    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
-    const target = event.target;
-    if (target && target.closest && target.closest("input, textarea, select, [contenteditable]")) return;
-    const search = field();
-    if (!search) return;
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+    if (event.key.toLowerCase() !== "k" && event.code !== "KeyK") return;
+    if (!field()) return;
     event.preventDefault();
-    if (mobileNav()) setMobileSearch(true);
-    else search.focus();
-  });
+    toggleSearch();
+  }, true);
 
   document.addEventListener("mousedown", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -176,8 +207,7 @@
       syncTags();
       const search = field();
       if (id === "discover-body" || id === "search-scope" || id === "search-topics") {
-        if (mobileNav()) setMobileSearch(true);
-        else search?.focus();
+        openSearch();
         setMenu(true);
         return;
       }
@@ -191,14 +221,25 @@
   });
   window.addEventListener("popstate", syncFromUrl);
   window.addEventListener("resize", () => {
-    if (!mobileNav()) setMobileSearch(false);
+    if (!collapsedSearch()) setMobileSearch(false);
   });
+
+  const keyHint = document.querySelector(".site-search-key");
+  if (keyHint) {
+    const shortcut = searchShortcut();
+    const keys = isApple() ? "Meta+K" : "Control+K";
+    keyHint.textContent = shortcut;
+    keyHint.title = `Press ${shortcut} to search`;
+    keyHint.hidden = false;
+    field()?.setAttribute("aria-keyshortcuts", keys);
+    searchOpen()?.setAttribute("aria-keyshortcuts", keys);
+    searchOpen()?.setAttribute("title", `Search (${shortcut})`);
+  }
 
   markSearch();
   const params = new URLSearchParams(window.location.search);
   if (params.get("tags") || params.get("tag") || params.get("q")) {
-    if (mobileNav()) setMobileSearch(true);
-    else field()?.focus();
+    openSearch();
     if (!field()?.value.trim()) setMenu(true);
   }
 })();
