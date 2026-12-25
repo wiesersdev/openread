@@ -96,7 +96,6 @@
     <div class="container text-center">
       <h2 class="h3">Or start with one book</h2>
       <p class="fg-2 lg:col-8 mx-auto">A track is the way in. A single book still belongs on your shelf. It reads quickly and the story pulls you along. A good first book on a track.</p>
-      <p><a href="{% url 'discover' %}?view=books">All books</a></p>
       <div id="home-books" hx-get="{% url 'home' %}" hx-trigger="revealed" hx-swap="innerHTML">
         <div class="row g-3 justify-content-center" aria-busy="true" aria-label="Loading books">
           {% for _ in "123456789abc" %}

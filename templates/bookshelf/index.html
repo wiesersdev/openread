@@ -44,7 +44,7 @@
           {% include "bookshelf/_books.html" with cards=picks empty="" %}
         {% endif %}
         {% if not up_next and not picks %}
-          <p class="text-center fg-2">No books waiting. <a href="{% url 'discover' %}?view=books">Find one</a>.</p>
+          <p class="text-center fg-2">No books waiting. <a href="{% url 'discover' %}">Find one</a>.</p>
         {% endif %}
       {% elif shelf == "finished" %}
         {% include "bookshelf/_books.html" with cards=finished empty="You haven't finished a book here yet." %}

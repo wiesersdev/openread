@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -113,12 +115,16 @@ def quick(request, slug: str):
 
 def _elsewhere_context(request, query: str, added=None):
     works = search_elsewhere(query)
+    params = {"q": query}
+    tags = request.GET.get("tags", "").strip() or request.POST.get("tags", "").strip()
+    if tags:
+        params["tags"] = tags
     return {
         "query": query,
         "works": [] if works is None else works,
         "unavailable": works is None,
         "added": added,
-        "next": f"{reverse('discover')}?view=books&q={query}",
+        "next": f"{reverse('discover')}?{urlencode(params)}",
     }
 
 

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="The right books, in the right order. Reading tracks through a subject, a shelf, and readers to ask.">
     <meta name="theme-color" content="#ffffff">
+    <meta name="htmx-config" content='{"historyCacheSize": 0}'>
     {% include "includes/icons.html" %}
     <script src="{% static 'js/theme.js' %}"></script>
     <title>{% block title %}OpenRead{% endblock %}</title>
@@ -13,13 +14,15 @@
     <link rel="stylesheet" href="{% static 'css/openread.css' %}">
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="bg-body d-flex flex-column min-vh-100" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <body class="bg-body site-body" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     {% include "includes/nav.html" %}
     {% include "includes/messages.html" %}
-    <main class="{% block main_class %}bg-body{% endblock %} flex-grow-1">
-      {% block content %}{% endblock %}
-    </main>
-    {% include "includes/footer.html" %}
+    <div class="site-main">
+      <main class="{% block main_class %}bg-body{% endblock %}">
+        {% block content %}{% endblock %}
+      </main>
+      {% include "includes/footer.html" %}
+    </div>
     <dialog class="dialog" id="logout-dialog" aria-labelledby="logout-dialog-title">
       <div class="dialog-header">
         <h2 class="dialog-title h5 mb-0" id="logout-dialog-title">Log out</h2>
@@ -49,6 +52,7 @@
     <script src="{% static 'js/covers.js' %}"></script>
     <script src="{% static 'js/busy.js' %}"></script>
     <script src="{% static 'js/pending.js' %}"></script>
+    <script src="{% static 'js/shell.js' %}"></script>
     {% block extra_body %}{% endblock %}
   </body>
 </html>

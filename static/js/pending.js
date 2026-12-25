@@ -24,49 +24,8 @@ const paint = (id, templateId, count) => {
   slot.setAttribute("aria-busy", "true");
 };
 
-const requestedView = (elt) => {
-  const url = elt.getAttribute("hx-get") || "";
-  const params = new URLSearchParams(url.split("?")[1] || "");
-  if (params.get("view") === "books") return "books";
-  if (params.get("view") === "tracks") return "tracks";
-  const current = document.querySelector("#discover-body input[name=view]");
-  return current && current.value === "books" ? "books" : "tracks";
-};
-
-const currentView = () => {
-  const current = document.querySelector("#discover-body input[name=view]");
-  return current && current.value === "books" ? "books" : "tracks";
-};
-
-const activateTabs = (view) => {
-  document.querySelectorAll("#discover-body [role=tab]").forEach((tab) => {
-    const on = requestedView(tab) === view;
-    tab.classList.toggle("is-active", on);
-    tab.setAttribute("aria-selected", on ? "true" : "false");
-  });
-};
-
-const showDiscover = (elt) => {
-  const view = requestedView(elt);
-  const previous = currentView();
-  const badge = document.getElementById(view === "books" ? "book-total" : "track-total");
-  paint("results", view === "books" ? "placeholder-books" : "placeholder-tracks", shownCount(badge));
-  if (view === previous) {
-    if (view === "books" && elt.matches("#discover-filters a")) activatePill(elt);
-    return;
-  }
-  const input = document.querySelector("#discover-body input[name=view]");
-  if (input) input.value = view;
-  document.querySelector("#discover-body input[name=tags]")?.remove();
-  document.querySelector("#discover-body input[name=category]")?.remove();
-  activateTabs(view);
-  const intro = document.getElementById("discover-intro");
-  const tab = [...document.querySelectorAll("#discover-body [role=tab]")].find((item) => requestedView(item) === view);
-  if (intro && tab && tab.dataset.intro) intro.textContent = tab.dataset.intro;
-  const search = document.getElementById("q");
-  if (search && tab && tab.dataset.placeholder) search.placeholder = tab.dataset.placeholder;
-  const filters = document.getElementById("discover-filters");
-  if (filters) filters.hidden = true;
+const showDiscover = () => {
+  paint("results", "placeholder-tracks", null);
 };
 
 const activatePill = (link) => {
@@ -74,6 +33,10 @@ const activatePill = (link) => {
   if (!row) return;
   row.querySelectorAll(":scope > a").forEach((pill) => {
     const on = pill === link;
+    if (pill.classList.contains("chip")) {
+      pill.classList.toggle("is-active", on);
+      return;
+    }
     pill.classList.toggle("btn-solid", on);
     pill.classList.toggle("btn-styled", on);
     pill.classList.toggle("btn-outline", !on);

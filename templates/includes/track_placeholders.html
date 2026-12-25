@@ -1,5 +1,5 @@
 {% if headed %}<h2 class="h5 text-center" data-placeholder-heading aria-hidden="true">&nbsp;</h2>{% endif %}
-<div class="row g-4 justify-content-center" aria-busy="true" aria-label="Loading tracks">
+<div class="row g-4" aria-busy="true" aria-label="Loading tracks">
   {% for _ in "123456" %}
     {% if full or forloop.counter <= count %}
       <div class="md:col-6 lg:col-4" data-placeholder-item>
