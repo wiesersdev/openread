@@ -23,8 +23,15 @@ def login_required(view):
     return wrapper
 
 
+def partial_htmx(request) -> bool:
+    """True for an HTMX swap. History restore asks for the whole page."""
+    if not getattr(request, "htmx", False):
+        return False
+    return request.headers.get("HX-History-Restore-Request") != "true"
+
+
 def render_partial(request, template: str, partial: str, context: dict):
     """Render a Django 6 template partial for HTMX, or the whole page."""
-    if getattr(request, "htmx", False):
+    if partial_htmx(request):
         return render(request, f"{template}#{partial}", context)
     return render(request, template, context)

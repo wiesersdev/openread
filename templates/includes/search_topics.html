@@ -1,0 +1,20 @@
+<div class="site-search-menu" id="search-topics"{% if oob_search %} hx-swap-oob="outerHTML"{% endif %} hidden>
+  <p class="site-search-menu-label">Topics</p>
+  {% if nav_topics %}
+    <div class="site-search-menu-list">
+      {% for topic in nav_topics %}
+        <a class="site-search-topic" tabindex="-1"
+           href="{% url 'discover' %}?tags={{ topic.tags|urlencode }}{% if nav_query %}&amp;q={{ nav_query|urlencode }}{% endif %}"
+           {% if on_discover %}
+             hx-get="{% url 'discover' %}?tags={{ topic.tags|urlencode }}"
+             hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
+           {% endif %}>
+          <span>{{ topic.name }}</span>
+          <span class="site-search-topic-count">{{ topic.count }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="site-search-menu-empty">No more topics for this search.</p>
+  {% endif %}
+</div>

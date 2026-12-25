@@ -111,8 +111,7 @@ def test_placeholders_follow_the_catalogue_size(client, book):
     tracks = client.get(reverse("discover"))
     assert tracks.content.count(b"track-card-pending") == 8
 
-    books = client.get(reverse("discover"), {"view": "books"})
-    assert books.content.count(b"is-pending") == 25
+    assert b"is-pending" not in tracks.content
 
 
 def test_an_owner_picks_the_track_background(reader_client, reader, book):
@@ -206,7 +205,7 @@ def test_a_book_needs_an_edition(client):
     _with_cover(published)
     _with_edition(published, "9780141439587")
 
-    page = client.get(reverse("discover"), {"view": "books"}, HTTP_HX_REQUEST="true").content.decode()
+    page = client.get(reverse("discover"), {"q": "Austen"}, HTTP_HX_REQUEST="true").content.decode()
     assert "Emma" in page
     assert "Persuasion" not in page
     assert 'hx-sync="this:drop"' in page
@@ -224,7 +223,7 @@ def test_books_follow_the_reading_language(client, reader):
     _with_edition(turkish, "9789754580001")
     work_create(title="Sense and Sensibility", author_name="Jane Austen", year=1811)
 
-    english = client.get(reverse("discover"), {"view": "books"}, HTTP_HX_REQUEST="true")
+    english = client.get(reverse("discover"), {"q": "Austen"}, HTTP_HX_REQUEST="true")
     page = english.content.decode()
     assert "Pride and Prejudice" in page
     assert "Sense and Sensibility" not in page
@@ -233,7 +232,7 @@ def test_books_follow_the_reading_language(client, reader):
     reader.reading_languages = ["tr"]
     reader.save(update_fields=["reading_languages"])
     client.force_login(reader)
-    turkish = client.get(reverse("discover"), {"view": "books"}, HTTP_HX_REQUEST="true")
+    turkish = client.get(reverse("discover"), {"q": "Austen"}, HTTP_HX_REQUEST="true")
     assert "Aşk mı ve gurur mu" in turkish.content.decode()
     assert "Pride and Prejudice" not in turkish.content.decode()
 
@@ -251,12 +250,12 @@ def test_reading_languages_are_a_dropdown(reader_client, reader):
 def test_search_finds_a_title(client, book):
     _with_cover(book, "https://covers.example/pride.jpg")
     _with_edition(book, "9780141439518")
-    page = client.get(reverse("discover"), {"view": "books", "q": "pride"})
+    page = client.get(reverse("discover"), {"q": "pride"})
     assert page.status_code == 200
-    assert b"Loading books" in page.content
+    assert b"Loading tracks" in page.content
     assert b"Pride and Prejudice" not in page.content
 
-    found = client.get(reverse("discover"), {"view": "books", "q": "pride"}, HTTP_HX_REQUEST="true")
+    found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
     assert found.status_code == 200
     assert b"Pride and Prejudice" in found.content
     assert b"cover-fallback" in found.content
@@ -265,12 +264,12 @@ def test_search_finds_a_title(client, book):
 
     other = client.get(
         reverse("discover"),
-        {"view": "books", "q": "pride", "category": "history"},
+        {"q": "no-such-title"},
         HTTP_HX_REQUEST="true",
     )
     assert other.status_code == 200
     assert b"Pride and Prejudice" not in other.content
-    assert b"No books match that." in other.content
+    assert b"Nothing matches that." in other.content
 
 
 def test_a_book_swap_does_not_load_every_edition(client, book):
@@ -284,7 +283,7 @@ def test_a_book_swap_does_not_load_every_edition(client, book):
     Edition.objects.create(expression=book.expressions.get(is_original=True), publisher="A later printing", year=2001)
 
     with CaptureQueriesContext(connection) as captured:
-        found = client.get(reverse("discover"), {"view": "books", "q": "pride"}, HTTP_HX_REQUEST="true")
+        found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
     assert b"Pride and Prejudice" in found.content
     sql = "\n".join(query["sql"] for query in captured.captured_queries)
     assert "unnest" not in sql
@@ -323,7 +322,6 @@ def test_tracks_load_after_the_page(client):
     assert b"Loading tracks" in page.content
     assert b"Track 01" not in page.content
     assert b'id="placeholder-tracks"' in page.content
-    assert b'id="placeholder-books"' in page.content
     assert b'src="/static/js/pending.js"' in page.content
 
     first = client.get(reverse("discover"), HTTP_HX_REQUEST="true")
@@ -362,6 +360,12 @@ def test_mobile_navigation_uses_a_bottom_tab_bar(client):
     page = client.get(reverse("discover")).content.decode()
     assert 'class="app-tabs' in page
     assert "navbar-toggler" not in page
+    assert 'id="site-sidebar"' not in page
+    assert 'id="site-search"' in page
+    assert 'class="btn-icon site-search-open"' in page
+    assert 'class="btn-icon site-search-back"' in page
+    assert 'class="navbar-brand fs-xl' in page
+    assert 'Open<span class="fg-primary">Read</span>' in page
     assert 'id="site-nav"' not in page
     assert ">Discover<" in page
     assert ">Shelf<" in page
@@ -395,28 +399,53 @@ def test_theme_switcher_offers_light_dark_and_system(client):
     assert 'id="theme-switcher"' in login
 
 
-def test_more_topics_keeps_extra_badges_in_the_chip_row(client):
+def test_topics_live_in_the_search_menu(client):
     for index in range(16):
         track = track_create(owner=None, title=f"Topic track {index}", description="A subject.", works=[])
         track.tags = [f"topic {index:02d}"]
         track.save(update_fields=["tags"])
 
     page = client.get(reverse("discover")).content.decode()
-    assert "2 more topics" in page
-    assert 'class="tag-more-chip ' in page
-    details = page.split('<details class="tag-more">', 1)[1].split("</details>", 1)[0]
-    assert "tag-more-chip" not in details
-    assert "Fewer topics" in details
-    assert "rounded-pill" not in details
-    assert "btn-text" in details
+    assert 'id="search-topics"' in page
+    assert "topic 00" in page
+    assert "topic 15" in page
+    assert 'id="discover-filters"' not in page
+    assert "more topics" not in page
+
+    scoped = client.get(reverse("discover"), {"tags": "topic 00"}).content.decode()
+    assert "Search in topic 00" in scoped
+    assert "site-search-pill" in scoped
+
+    swapped = client.get(
+        reverse("discover"),
+        {"tags": "topic 00"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="discover-body",
+    ).content.decode()
+    assert 'id="search-scope"' in swapped
+    assert "hx-swap-oob" in swapped
+    assert "site-search-pill" in swapped
+    assert 'id="discover-filters"' not in swapped
+
+    restored = client.get(
+        reverse("discover"),
+        {"q": "topic"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_HISTORY_RESTORE_REQUEST="true",
+    ).content.decode()
+    assert 'id="site-search"' in restored
+    assert 'id="discover-body"' in restored
+    assert "topic 01" in restored
+    assert "topic 15" in restored
+    assert "No more topics for this search." not in restored
 
 
 def test_discover_is_one_page_and_a_book_opens_from_it(client, book):
     page = client.get(reverse("discover")).content.decode()
     assert "Discover" in page
-    assert "Tracks" in page
-    assert "Books" in page
+    assert "A subject, a book or an author" in page
     assert "Loading tracks" in page
+    assert "Tracks or books" not in page
 
     detail = client.get(reverse("catalogue:book", args=[book.slug])).content.decode()
     assert "First published 1813" in detail
@@ -464,11 +493,10 @@ def test_the_quick_look_suggests_other_books(client):
     assert "Popular in Classics" in page
     assert "Great Expectations" in page
 
-    books = client.get(reverse("discover"), {"view": "books"}).content.decode()
-    assert "A title or an author" in books
     tracks = client.get(reverse("discover")).content.decode()
     assert "A subject, a book or an author" in tracks
-    assert "discover-search-key" in tracks
+    assert "site-search-key" in tracks
+    assert "A title or an author" not in tracks
 
 
 def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
@@ -544,6 +572,47 @@ def test_track_search_keeps_every_chosen_tag(client, book):
     assert by_book.status_code == 200
     assert both.title in by_book.content.decode()
     assert only.title not in by_book.content.decode()
+
+    scoped_books = client.get(
+        reverse("discover"),
+        {"q": "Pride", "tags": "cycling"},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert both.title in scoped_books
+    assert "Not on OpenRead yet?" not in scoped_books
+
+    other_topic = client.get(
+        reverse("discover"),
+        {"q": "Pride", "tags": "art"},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert both.title not in other_topic
+
+
+def test_a_topic_label_scopes_matching_books(client, book):
+    _with_cover(book)
+    _with_edition(book, "9780141439518")
+    novel = track_create(owner=None, title="The English novel", description="A subject.", works=[book])
+    novel.tags = ["classics"]
+    novel.save(update_fields=["tags"])
+    ride = track_create(owner=None, title="The Tour", description="A race.", works=[])
+    ride.tags = ["cycling"]
+    ride.save(update_fields=["tags"])
+
+    scoped = client.get(
+        reverse("discover"),
+        {"q": "Pride", "tags": "classics"},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert "Pride and Prejudice" in scoped
+
+    other = client.get(
+        reverse("discover"),
+        {"q": "Pride", "tags": "cycling"},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+    assert "Pride and Prejudice" not in other
+    assert "Nothing matches that." in other
 
 
 def test_reflections_are_not_on_the_site(reader_client, book):
@@ -673,11 +742,12 @@ def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch
         }
 
     monkeypatch.setattr("catalogue.elsewhere.get_json", fake)
-    page = client.get(reverse("catalogue:open_library"), {"q": "pride"})
+    page = client.get(reverse("catalogue:open_library"), {"q": "pride", "tags": "cycling"})
     assert b"Not here yet" in page.content
     assert b"Already here" not in page.content
     assert b"Also here" not in page.content
-    discover = client.get(reverse("discover"), {"view": "books", "q": "pride"}, HTTP_HX_REQUEST="true")
+    assert b"tags%3Dcycling" in page.content
+    discover = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
     assert b"Not on OpenRead yet? Add it from Open Library" in discover.content
     assert b"the open catalogue of the world's books." in discover.content
 

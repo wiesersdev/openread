@@ -1,13 +1,5 @@
-<div class="books{% if page > 1 %} mt-3{% endif %}">
+<div class="books">
   {% for card in books %}
     {% include "includes/book_card.html" with bare=True %}
-  {% empty %}
-    {% if page == 1 %}<p class="mb-0">No books match that.</p>{% endif %}
   {% endfor %}
 </div>
-{% if more %}
-  <div class="d-flex justify-content-center py-4" hx-get="{% querystring view='books' page=next_page %}" hx-trigger="revealed" hx-target="this" hx-swap="outerHTML" hx-push-url="false" hx-disinherit="hx-sync">
-    <span class="spinner-border spinner-sm" role="status" aria-hidden="true"></span>
-    <span class="visually-hidden">Loading more books</span>
-  </div>
-{% endif %}

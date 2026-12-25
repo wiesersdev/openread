@@ -2,192 +2,48 @@
 {% load openread %}
 {% block title %}Discover · OpenRead{% endblock %}
 {% block content %}
-  <div class="container py-5">
-    <h1 class="fs-2xl fw-bold mb-2 text-center">Discover</h1>
-    <form id="discover-form" method="get" action="{% url 'discover' %}"
-          hx-get="{% url 'discover' %}" hx-trigger="submit" hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
-          hx-sync="this:replace">
-      {% partialdef discover-body inline %}
-      <div id="discover-body" data-placeholder="{% if view == 'books' %}A title or an author{% else %}A subject, a book or an author{% endif %}">
-        <header class="text-center mx-auto mb-4" style="max-width: 40rem;">
-          <p class="fg-2 mb-4" id="discover-intro">
-            {% if view == "books" %}
-              Every book with a cover and an edition, in a language you read.
-            {% else %}
-              Pick a subject. Each track is a short list of books, already in the order to read them.
-            {% endif %}
-          </p>
-          <input type="hidden" name="view" value="{{ view }}">
-          {% if tags_value %}<input type="hidden" name="tags" value="{{ tags_value }}">{% endif %}
-          {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
-          <div class="discover-search mx-auto mb-3{% if query %} is-filled{% endif %}">
-            <label class="visually-hidden" for="q">Search</label>
-            <span class="discover-search-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-                <circle cx="7" cy="7" r="4.5"></circle>
-                <path d="M10.5 10.5 14 14" stroke-linecap="round"></path>
-              </svg>
-            </span>
-            <input class="form-control" id="q" type="search" name="q" value="{{ query }}" hx-preserve="true"
-                   placeholder="{% if view == 'books' %}A title or an author{% else %}A subject, a book or an author{% endif %}"
-                   hx-get="{% url 'discover' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#results" hx-push-url="true" hx-include="closest form">
-            <kbd class="discover-search-key" title="Press / to search">/</kbd>
-          </div>
-          <div class="discover-switch" role="tablist" aria-label="Tracks or books">
-            <a role="tab" aria-selected="{% if view != 'books' %}true{% else %}false{% endif %}" class="{% if view != 'books' %}is-active{% endif %}"
-               href="{% url 'discover' %}?view=tracks{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if tags_value %}&amp;tags={{ tags_value|urlencode }}{% endif %}"
-               hx-get="{% url 'discover' %}?view=tracks{% if tags_value %}&amp;tags={{ tags_value|urlencode }}{% endif %}"
-               hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
-               data-intro="Pick a subject. Each track is a short list of books, already in the order to read them."
-               data-placeholder="A subject, a book or an author">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M7 7V1.414a1 1 0 0 1 2 0V2h5a1 1 0 0 1 .8.4l.975 1.3a.5.5 0 0 1 0 .6L14.8 5.6a1 1 0 0 1-.8.4H9v10H7v-5H2a1 1 0 0 1-.8-.4L.225 9.3a.5.5 0 0 1 0-.6L1.2 7.4A1 1 0 0 1 2 7zm1 3V8H2l-.75 1L2 10zm0-5h6l.75-1L14 3H8z"/>
-              </svg>
-              Tracks
-              <span class="count" id="track-total">{{ track_count }}</span>
-            </a>
-            <a role="tab" aria-selected="{% if view == 'books' %}true{% else %}false{% endif %}" class="{% if view == 'books' %}is-active{% endif %}"
-               href="{% url 'discover' %}?view=books{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if category %}&amp;category={{ category|urlencode }}{% endif %}"
-               hx-get="{% url 'discover' %}?view=books{% if category %}&amp;category={{ category|urlencode }}{% endif %}"
-               hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
-               data-intro="Every book with a cover and an edition, in a language you read."
-               data-placeholder="A title or an author">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M2 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v11.5a.5.5 0 0 1-.777.416L7 13.101l-4.223 2.815A.5.5 0 0 1 2 15.5zm2-1a1 1 0 0 0-1 1v10.566l3.723-2.482a.5.5 0 0 1 .554 0L11 14.566V4a1 1 0 0 0-1-1z"/>
-                <path d="M4.268 1H12a1 1 0 0 1 1 1v11.768l.223.148A.5.5 0 0 0 14 13.5V2a2 2 0 0 0-2-2H6a2 2 0 0 0-1.732 1"/>
-              </svg>
-              Books
-              <span class="count" id="book-total">{{ book_count }}</span>
-            </a>
-          </div>
-        </header>
-
-        {% if view == "books" %}
-          {% if categories %}
-            <div id="discover-filters" class="d-flex flex-wrap justify-content-center gap-2 mb-4">
-              <a class="btn-sm rounded-pill {% if not category %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
-                 href="{% url 'discover' %}?view=books{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-                 hx-get="{% url 'discover' %}?view=books"
-                 hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q">All</a>
-              {% for item in categories %}
-                <a class="btn-sm rounded-pill {% if item == category %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
-                   href="{% url 'discover' %}?view=books&amp;category={{ item|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-                   hx-get="{% url 'discover' %}?view=books&amp;category={{ item|urlencode }}"
-                   hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q">{{ item }}</a>
-              {% endfor %}
-            </div>
+  <div class="page-discover">
+    <h1 class="visually-hidden">Discover</h1>
+    {% partialdef discover-body inline %}
+    <div id="discover-body" data-placeholder="A subject, a book or an author">
+      <div id="results"{% if lazy %} hx-get="{{ request.get_full_path }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
+      {% partialdef results inline %}
+        {% if lazy %}
+          {% include "includes/track_placeholders.html" with count=track_count %}
+        {% else %}
+          <section id="tracks" aria-label="Tracks">{% include "discover/track_page.html" %}</section>
+          {% if books %}
+            <section id="books" class="mt-5" aria-labelledby="matching-books-heading">
+              <h2 class="h5" id="matching-books-heading">Books</h2>
+              <p class="fg-2">Open one, or put it on your shelf.</p>
+              {% include "discover/book_page.html" %}
+            </section>
           {% endif %}
-        {% elif picked_tags or shown_tags or extra_tags %}
-          <div id="discover-filters" class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-4">
-            <a class="btn-sm rounded-pill {% if not picked_tags %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
-               href="{% url 'discover' %}?view=tracks{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-               hx-get="{% url 'discover' %}?view=tracks"
-               hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q">All</a>
-            {% for chip in picked_tags %}
-              <a class="btn-sm rounded-pill btn-solid btn-styled theme-primary"
-                 href="{% url 'discover' %}?view=tracks{% if chip.tags %}&amp;tags={{ chip.tags|urlencode }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-                 hx-get="{% url 'discover' %}?view=tracks{% if chip.tags %}&amp;tags={{ chip.tags|urlencode }}{% endif %}"
-                 hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
-                 aria-pressed="true">{{ chip.name }} <span aria-hidden="true">×</span><span class="visually-hidden"> Remove</span></a>
-            {% endfor %}
-            {% if picked_tags and shown_tags %}<span class="small fg-3">and</span>{% endif %}
-            {% for chip in shown_tags %}
-              <a class="btn-sm rounded-pill btn-outline theme-secondary"
-                 href="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-                 hx-get="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}"
-                 hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
-                 aria-pressed="false">{{ chip.name }} <span class="discover-chip-count">{{ chip.count }}</span></a>
-            {% endfor %}
-            {% if extra_tags %}
-              {% for chip in extra_tags %}
-                <a class="tag-more-chip btn-sm rounded-pill btn-outline theme-secondary"
-                   href="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
-                   hx-get="{% url 'discover' %}?view=tracks&amp;tags={{ chip.tags|urlencode }}"
-                   hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q">{{ chip.name }} <span class="discover-chip-count">{{ chip.count }}</span></a>
-              {% endfor %}
-              <details class="tag-more">
-                <summary class="btn-text btn-sm">
-                  <span class="tag-more-more">{{ extra_tags|length }} more topics</span>
-                  <span class="tag-more-less">Fewer topics</span>
-                </summary>
-              </details>
+        {% endif %}
+        {% if request.htmx and page == 1 %}
+          <div id="elsewhere" hx-swap-oob="outerHTML">
+            {% if query|length >= 3 and not nav_tags %}
+              <section class="discover-elsewhere mt-5" aria-labelledby="open-library-heading">
+                <h2 class="h6 fg-2" id="open-library-heading">Not on OpenRead yet? Add it from Open Library</h2>
+                <div id="open-library-results" hx-get="{% url 'catalogue:open_library' %}?q={{ query|urlencode }}" hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+                  <p class="small fg-3 mb-0"><span class="spinner-border spinner-sm me-2" aria-hidden="true"></span>Searching Open Library</p>
+                </div>
+                <p class="small fg-2 mt-2 mb-0">From Open Library, the open catalogue of the world's books.</p>
+              </section>
             {% endif %}
           </div>
         {% endif %}
-
-        <div id="results"{% if lazy %} hx-get="{{ request.get_full_path }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
-        {% partialdef results inline %}
-          {% if request.htmx %}
-            {% if track_count is not None %}<span id="track-total" hx-swap-oob="outerHTML" class="count">{{ track_count }}</span>{% endif %}
-            {% if book_count is not None %}<span id="book-total" hx-swap-oob="outerHTML" class="count">{{ book_count }}</span>{% endif %}
-          {% endif %}
-          {% if lazy %}
-            {% if view == "books" %}
-              {% include "includes/book_placeholders.html" with count=book_count %}
-            {% else %}
-              {% include "includes/track_placeholders.html" with count=track_count %}
-            {% endif %}
-          {% elif view == "books" %}
-            <section id="books" aria-label="Books">{% include "discover/book_page.html" %}</section>
-          {% else %}
-            <section id="tracks" aria-label="Reading tracks">{% include "discover/track_page.html" %}</section>
-          {% endif %}
-          {% if request.htmx and page == 1 %}
-            <div id="elsewhere" hx-swap-oob="outerHTML">
-              {% if view == "books" and query|length >= 3 %}
-                <section class="discover-elsewhere mt-5" aria-labelledby="open-library-heading">
-                  <h2 class="h6 fg-2" id="open-library-heading">Not on OpenRead yet? Add it from Open Library</h2>
-                  <div id="open-library-results" hx-get="{% url 'catalogue:open_library' %}?q={{ query|urlencode }}" hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-                    <p class="small fg-3 mb-0"><span class="spinner-border spinner-sm me-2" aria-hidden="true"></span>Searching Open Library</p>
-                  </div>
-                  <p class="small fg-2 mt-2 mb-0">From Open Library, the open catalogue of the world's books.</p>
-                </section>
-              {% endif %}
-            </div>
-          {% endif %}
-        {% endpartialdef %}
-        </div>
-      </div>
       {% endpartialdef %}
-    </form>
+      </div>
+    </div>
+    {% if oob_search %}
+      <div class="site-search-scope" id="search-scope" hx-swap-oob="outerHTML">
+        {% include "includes/search_scope.html" %}
+      </div>
+      {% include "includes/search_topics.html" %}
+    {% endif %}
+    {% endpartialdef %}
     <div id="elsewhere"></div>
   </div>
-  <template id="placeholder-books">{% include "includes/book_placeholders.html" with full=1 %}</template>
   <template id="placeholder-tracks">{% include "includes/track_placeholders.html" with full=1 %}</template>
-{% endblock %}
-{% block extra_body %}
-  <script>
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
-      const field = event.target;
-      if (field && field.closest && field.closest("input, textarea, select, [contenteditable]")) return;
-      const search = document.getElementById("q");
-      if (!search) return;
-      event.preventDefault();
-      search.focus();
-    });
-    const markSearch = (search) => search.closest(".discover-search")?.classList.toggle("is-filled", search.value !== "");
-    const bindSearch = () => {
-      const search = document.getElementById("q");
-      if (!search || search.dataset.bound) return;
-      search.dataset.bound = "true";
-      search.addEventListener("input", () => markSearch(search));
-      search.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape" || !search.value) return;
-        search.value = "";
-        markSearch(search);
-        search.dispatchEvent(new Event("search", { bubbles: true }));
-      });
-    };
-    bindSearch();
-    document.body.addEventListener("htmx:afterSwap", (event) => {
-      if (event.detail.target?.id !== "discover-body") return;
-      const body = document.getElementById("discover-body");
-      const search = document.getElementById("q");
-      if (!search) return;
-      if (body?.dataset.placeholder) search.placeholder = body.dataset.placeholder;
-      markSearch(search);
-      bindSearch();
-    });
-  </script>
 {% endblock %}

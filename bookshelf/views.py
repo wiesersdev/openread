@@ -11,7 +11,7 @@ from bookshelf.models import OwnedWork, Reading
 from bookshelf.services import import_statuses, owned_set, reading_set
 from catalogue.models import Work
 from catalogue.selectors import present_work, works_for_cards
-from common.http import login_required
+from common.http import login_required, partial_htmx
 from common.languages import reading_languages
 from tracks.models import Track, TrackFollow
 from tracks.selectors import progress_summary, tracks_for_cards
@@ -113,7 +113,7 @@ def index(request):
         own_tracks = [prepared[row.id] for row in own if row.id in prepared]
 
     template = "bookshelf/index.html"
-    if request.htmx and request.headers.get("HX-Target") == "bookshelf-body":
+    if partial_htmx(request) and request.headers.get("HX-Target") == "bookshelf-body":
         template = "bookshelf/index.html#bookshelf-body"
     return render(
         request,

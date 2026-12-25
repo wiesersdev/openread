@@ -1,0 +1,11 @@
+{% if nav_tags %}<input type="hidden" name="tags" id="search-tags" value="{{ nav_tags }}">{% endif %}
+{% for tag in nav_tag_list %}
+  <a class="site-search-pill" tabindex="-1"
+     href="{% url 'discover' %}{% if tag.tags %}?tags={{ tag.tags|urlencode }}{% endif %}{% if nav_query %}{% if tag.tags %}&amp;{% else %}?{% endif %}q={{ nav_query|urlencode }}{% endif %}"
+     {% if on_discover %}
+       hx-get="{% url 'discover' %}{% if tag.tags %}?tags={{ tag.tags|urlencode }}{% endif %}"
+       hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
+     {% endif %}>
+    {{ tag.name }} <span aria-hidden="true">×</span><span class="visually-hidden"> Remove {{ tag.name }}</span>
+  </a>
+{% endfor %}
