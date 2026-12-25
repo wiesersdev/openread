@@ -1,6 +1,6 @@
 LOCAL = docker compose -f docker/docker-compose.yml
 
-.PHONY: up down logs shell psql migrate makemigrations seed covers author-books upload-works complete import-tracks lint test reset-db help
+.PHONY: up down logs shell psql migrate makemigrations seed covers author-books upload-works complete import-tracks topic-tracks lint test reset-db help
 
 envs/.env.local:
 	cp envs/.env.local.example $@
@@ -44,6 +44,9 @@ complete: ## Fill in languages and editions of works already stored (limit=5 for
 
 import-tracks: ## Copy five tracks from openread.cloud, with their covers and books
 	uv run python manage.py import_tracks
+
+topic-tracks: ## Add public tracks on dating, politics, mythology, maths, biology and philosophy
+	$(LOCAL) exec web python manage.py add_topic_tracks --covers
 
 lint: ## Ruff
 	uv run ruff check .

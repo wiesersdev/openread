@@ -102,13 +102,23 @@ def track_shelf(track, large=False):
     }
 
 
+def _card_year(year: int | None) -> str:
+    if year is None:
+        return ""
+    return f"{-year} BC" if year < 0 else str(year)
+
+
 @register.inclusion_tag("includes/track_card.html")
 def track_card(track, showcase=False):
     """The track card from openread.cloud: covers on a shelf, then why the track exists."""
     covers, overlap, spread, total = _fan(track, 26)
     year_from = getattr(track, "year_from", None)
     year_to = getattr(track, "year_to", None)
-    span = f"{year_from} – {year_to}" if year_from and year_to and total > 1 else ""
+    span = (
+        f"{_card_year(year_from)} – {_card_year(year_to)}"
+        if year_from is not None and year_to is not None and total > 1
+        else ""
+    )
     description = track.description or ""
     tagline = track.tagline or ""
     return {
