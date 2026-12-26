@@ -1,8 +1,8 @@
 from django.db.models import Prefetch, Q
 
 from accounts.models import User
-from bookshelf.models import Reading
-from catalogue.selectors import works_for_cards
+from bookshelf.models import Reading, Watch
+from catalogue.selectors import present_movie, present_work, works_for_cards
 from reflections.models import Reflection
 from tracks.models import Track, TrackFollow, TrackStop
 
@@ -11,22 +11,37 @@ def profile_for(*, handle: str) -> User | None:
     return User.objects.filter(handle=handle, is_active=True).first()
 
 
-def public_shelves(*, user: User) -> dict[str, list]:
-    """Books other readers are allowed to see: reading and finished."""
+def public_shelves(*, user: User, languages: list[str] | None = None) -> dict[str, list]:
+    """Books and movies other readers are allowed to see: in progress and finished."""
+    languages = languages or []
     rows = list(
         Reading.objects.filter(
             user=user,
             status__in=[Reading.Status.READING, Reading.Status.FINISHED],
         ).order_by("-updated_at")
     )
-    works = {work.id: work for work in works_for_cards().filter(id__in=[row.work_id for row in rows])}
+    works = {work.id: work for work in works_for_cards(languages).filter(id__in=[row.work_id for row in rows])}
+    watches = list(
+        Watch.objects.filter(
+            user=user,
+            status__in=[Watch.Status.WATCHING, Watch.Status.WATCHED],
+        )
+        .select_related("movie")
+        .order_by("-updated_at")
+    )
     shelves = {"reading": [], "finished": []}
+    mixed = {"reading": [], "finished": []}
     for row in rows:
         work = works.get(row.work_id)
         if work is None:
             continue
         key = "reading" if row.status == Reading.Status.READING else "finished"
-        shelves[key].append(work)
+        mixed[key].append((row.updated_at, present_work(work, languages=languages)))
+    for row in watches:
+        key = "reading" if row.status == Watch.Status.WATCHING else "finished"
+        mixed[key].append((row.updated_at, present_movie(row.movie)))
+    for key, items in mixed.items():
+        shelves[key] = [card for _when, card in sorted(items, key=lambda item: item[0], reverse=True)]
     return shelves
 
 
@@ -49,8 +64,9 @@ def public_tracks(*, user: User) -> dict[str, list]:
 
 
 def known_tracks(*, user: User) -> tuple[list[dict], int]:
-    """Tracks they follow or finished, and any they've read at least three books of."""
+    """Tracks they follow or finished, and any they've finished at least three stops of."""
     finished = set(Reading.objects.filter(user=user, status=Reading.Status.FINISHED).values_list("work_id", flat=True))
+    watched = set(Watch.objects.filter(user=user, status=Watch.Status.WATCHED).values_list("movie_id", flat=True))
     follows = {
         row.track_id: row.state
         for row in TrackFollow.objects.filter(
@@ -66,11 +82,15 @@ def known_tracks(*, user: User) -> tuple[list[dict], int]:
     for track in tracks:
         if track.retired_at and track.id not in follows:
             continue
-        work_ids = [stop.work_id for stop in track.stops.all()]
-        total = len(work_ids)
+        stops = list(track.stops.all())
+        total = len(stops)
         if total == 0:
             continue
-        count = sum(1 for work_id in work_ids if work_id in finished)
+        count = sum(
+            1
+            for stop in stops
+            if (stop.work_id and stop.work_id in finished) or (stop.movie_id and stop.movie_id in watched)
+        )
         kept = follows.get(track.id)
         if kept is None and count < 3:
             continue

@@ -1,12 +1,18 @@
-{% if books %}
+{% if books or movies %}
   <ul class="list-unstyled mb-0">
     {% for card in books %}
       <li class="d-flex justify-content-between align-items-center gap-2 py-1">
         <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }}</span></span>
-        <button class="btn-subtle theme-primary btn-sm add-book" type="button" data-slug="{{ card.slug }}" data-title="{{ card.title }}" data-authors="{{ card.authors }}">Add</button>
+        <button class="btn-subtle theme-primary btn-sm add-book" type="button" data-slug="book:{{ card.slug }}" data-title="{{ card.title }}" data-authors="{{ card.authors }}">Add</button>
+      </li>
+    {% endfor %}
+    {% for card in movies %}
+      <li class="d-flex justify-content-between align-items-center gap-2 py-1">
+        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }} · Film</span></span>
+        <button class="btn-subtle theme-primary btn-sm add-book" type="button" data-slug="movie:{{ card.slug }}" data-title="{{ card.title }}" data-authors="{{ card.authors }}">Add</button>
       </li>
     {% endfor %}
   </ul>
 {% else %}
-  <p class="fg-3 mb-0">No books match that.</p>
+  <p class="fg-3 mb-0">No books or movies match that.</p>
 {% endif %}

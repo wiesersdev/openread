@@ -17,7 +17,7 @@
       {% if about %}<p class="fs-lg mb-1">{{ about }}</p>{% endif %}
       <p class="small fg-3 mt-2 mb-0">
         {% if spoken %}Talks in {{ spoken|join:", " }} · {% endif %}
-        {{ books_read }} book{{ books_read|pluralize }} read
+        {{ books_read }} finished
         {% if tracks_finished %} · {{ tracks_finished }} track{{ tracks_finished|pluralize }} finished{% endif %}
       </p>
       {% if mine %}
@@ -49,7 +49,7 @@
     {% if known %}
       <section class="mt-5">
         <h2 class="h4 text-center">{% if mine %}Your tracks{% else %}Tracks {{ first_name }} knows{% endif %}</h2>
-        <p class="text-center fg-2">{% if mine %}The tracks you follow and completed, and the ones you've read the most of.{% else %}The tracks they follow and completed, and the ones with the most books read.{% endif %}</p>
+        <p class="text-center fg-2">{% if mine %}The tracks you follow and completed, and the ones you've gone furthest on.{% else %}The tracks they follow and completed, and the ones with the most stops finished.{% endif %}</p>
         <ul class="list-group shadow-sm mx-auto" style="max-width: 40rem;">
           {% for row in known %}
             <li class="list-group-item py-3">
@@ -59,11 +59,11 @@
                   {% if row.kept == "completed" %}Completed
                   {% else %}
                     {% if row.kept == "following" %}Following{% if row.count != row.total %} · {% endif %}{% endif %}
-                    {% if row.count == row.total %}All read{% else %}{{ row.count }} of {{ row.total }} read{% endif %}
+                    {% if row.count == row.total %}All done{% else %}{{ row.count }} of {{ row.total }} done{% endif %}
                   {% endif %}
                 </span>
               </div>
-              <div class="progress" style="height: 6px;" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ row.count }} of {{ row.total }} books read">
+              <div class="progress" style="height: 6px;" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ row.count }} of {{ row.total }} stops done">
                 <div class="progress-bar" style="width: {{ row.percent }}%;"></div>
               </div>
             </li>
@@ -74,20 +74,20 @@
 
     {% if reading %}
       <section class="mt-5">
-        <h2 class="h4 text-center">Reading now</h2>
-        <p class="text-center fg-2">{% if mine %}Other readers reading these too can compare notes with you.{% else %}Reading one of these too? Ask {{ first_name }} how it's going.{% endif %}</p>
-        {% include "bookshelf/_books.html" with cards=reading %}
+        <h2 class="h4 text-center">In progress</h2>
+        <p class="text-center fg-2">{% if mine %}Other readers in these too can compare notes with you.{% else %}In one of these too? Ask {{ first_name }} how it's going.{% endif %}</p>
+        {% include "bookshelf/_books.html" with cards=reading nested=True section="profile-reading" %}
       </section>
     {% endif %}
 
     {% if finished %}
       <section class="mt-5">
-        <h2 class="h4 text-center">{% if mine %}Books you've read{% else %}Books {{ first_name }} has read{% endif %}</h2>
+        <h2 class="h4 text-center">{% if mine %}Finished{% else %}{{ first_name }} has finished{% endif %}</h2>
         <p class="text-center fg-2">{% if mine %}Other readers can ask you about these.{% else %}Ask about any of them.{% endif %}</p>
-        {% include "bookshelf/_books.html" with cards=finished %}
+        {% include "bookshelf/_books.html" with cards=finished nested=True section="profile-finished" %}
       </section>
     {% elif mine and not reading %}
-      <p class="text-center fg-2 mt-5">Mark books as “Reading now” or “Finished” on their pages, and they show here.</p>
+      <p class="text-center fg-2 mt-5">Mark books and movies as in progress or finished on their pages, and they show here.</p>
     {% endif %}
   </div>
 {% endblock %}

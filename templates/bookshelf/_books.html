@@ -1,9 +1,43 @@
-{% if cards %}
-  <div class="row g-3 justify-content-center">
-    {% for card in cards %}
-      {% include "includes/book_card.html" with compact=True %}
-    {% endfor %}
-  </div>
-{% elif empty %}
-  <p class="text-center fg-2">{{ empty }}</p>
-{% endif %}
+{% load openread %}
+{% with books=cards|of_kind:"book" movies=cards|of_kind:"movie" %}
+  {% if books and movies %}
+    <section aria-labelledby="{{ section|default:'shelf' }}-books">
+      {% if nested %}
+        <h3 class="h6 text-center" id="{{ section|default:'shelf' }}-books">Books</h3>
+      {% else %}
+        <h2 class="h5 text-center" id="{{ section|default:'shelf' }}-books">Books</h2>
+      {% endif %}
+      <div class="row g-3 justify-content-center">
+        {% for card in books %}
+          {% include "includes/book_card.html" with compact=True %}
+        {% endfor %}
+      </div>
+    </section>
+    <section class="mt-4" aria-labelledby="{{ section|default:'shelf' }}-movies">
+      {% if nested %}
+        <h3 class="h6 text-center" id="{{ section|default:'shelf' }}-movies">Movies</h3>
+      {% else %}
+        <h2 class="h5 text-center" id="{{ section|default:'shelf' }}-movies">Movies</h2>
+      {% endif %}
+      <div class="row g-3 justify-content-center">
+        {% for card in movies %}
+          {% include "includes/movie_card.html" with compact=True %}
+        {% endfor %}
+      </div>
+    </section>
+  {% elif books %}
+    <div class="row g-3 justify-content-center">
+      {% for card in books %}
+        {% include "includes/book_card.html" with compact=True %}
+      {% endfor %}
+    </div>
+  {% elif movies %}
+    <div class="row g-3 justify-content-center">
+      {% for card in movies %}
+        {% include "includes/movie_card.html" with compact=True %}
+      {% endfor %}
+    </div>
+  {% elif empty %}
+    <p class="text-center fg-2">{{ empty }}</p>
+  {% endif %}
+{% endwith %}

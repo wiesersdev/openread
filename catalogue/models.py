@@ -94,6 +94,35 @@ class Work(TimeStampedModel):
         return reverse("catalogue:book", kwargs={"slug": self.slug})
 
 
+class Movie(TimeStampedModel):
+    """A film. Readers watch movies, and a track can mix them with books."""
+
+    slug = models.SlugField(max_length=200, unique=True)
+    title = models.CharField(max_length=500)
+    director = models.CharField(max_length=300, blank=True)
+    year = models.IntegerField(null=True, blank=True)
+    overview = models.TextField(blank=True)
+    poster = models.ImageField(upload_to="movie_posters/", blank=True)
+    poster_source = models.TextField(blank=True)
+    wikidata = models.CharField(max_length=20, unique=True, null=True, blank=True)
+
+    class Meta:
+        db_table = "movies"
+        ordering = ["title", "year"]
+
+    def __str__(self) -> str:
+        return self.title
+
+    def get_absolute_url(self) -> str:
+        return reverse("catalogue:movie", kwargs={"slug": self.slug})
+
+    @property
+    def cover_url(self) -> str:
+        if self.poster:
+            return self.poster.url
+        return self.poster_source
+
+
 class WorkAuthor(models.Model):
     """Who wrote a work, in the order they're named on it."""
 

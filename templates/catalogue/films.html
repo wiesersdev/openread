@@ -1,0 +1,47 @@
+{% if added %}
+  <div hx-swap-oob="beforeend:#flash">
+    <div class="alert theme-success" role="status" data-bs-delay="5000">
+      <p class="mb-0"><a class="alert-link" href="{{ added.url }}"><i>{{ added.title }}</i></a> is on OpenRead now, and on your <a class="alert-link" href="{% url 'bookshelf:index' %}?shelf=want">Want</a> shelf.</p>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  </div>
+{% endif %}
+{% if unavailable %}
+  <p class="small fg-2 mb-0">Wikidata isn't answering right now. Try again in a moment.</p>
+{% elif not films %}
+  <p class="small fg-2 mb-0">No more films there for “{{ query }}”.</p>
+{% else %}
+  <ul class="list-group">
+    {% for film in films %}
+      <li class="list-group-item d-flex align-items-center gap-3">
+        {% if film.poster %}
+          <img src="{{ film.poster }}" alt="" width="36" height="54" class="rounded object-fit-cover flex-shrink-0" loading="lazy">
+        {% else %}
+          <span class="rounded bg-body-tertiary flex-shrink-0" style="width: 36px; height: 54px;" aria-hidden="true"></span>
+        {% endif %}
+        <span class="flex-grow-1 min-w-0">
+          <span class="d-block text-truncate">{{ film.title }}</span>
+          <span class="d-block small fg-2 text-truncate">
+            {{ film.director }}{% if film.year %} · {{ film.year }}{% endif %}
+          </span>
+        </span>
+        {% if request.user.is_authenticated %}
+          <input type="hidden" name="wikidata" value="{{ film.wikidata }}">
+          <input type="hidden" name="title" value="{{ film.title }}">
+          <input type="hidden" name="director" value="{{ film.director }}">
+          <input type="hidden" name="year" value="{{ film.year|default:'' }}">
+          <input type="hidden" name="poster" value="{{ film.poster }}">
+          <input type="hidden" name="q" value="{{ query }}">
+          <button class="btn-outline theme-primary btn-sm" type="button"
+                  hx-post="{% url 'catalogue:films_add' %}"
+                  hx-target="#film-results" hx-swap="innerHTML" hx-include="closest li">
+            {% include "includes/icon.html" with name="bookmark" %}Want to watch
+            <span class="visually-hidden">: {{ film.title }}</span>
+          </button>
+        {% else %}
+          <a class="btn-outline theme-primary btn-sm" href="{% url 'account_login' %}?next={{ next|urlencode }}">{% include "includes/icon.html" with name="bookmark" %}Want to watch<span class="visually-hidden">: {{ film.title }}</span></a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

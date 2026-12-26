@@ -5,7 +5,7 @@
   <div class="page-discover">
     <h1 class="visually-hidden">Discover</h1>
     {% partialdef discover-body inline %}
-    <div id="discover-body" data-placeholder="A subject, a book or an author">
+    <div id="discover-body" data-placeholder="A subject, a book, a movie or an author">
       <div id="results"{% if lazy %} hx-get="{{ request.get_full_path }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
       {% partialdef results inline %}
         {% if lazy %}
@@ -19,16 +19,34 @@
               {% include "discover/book_page.html" %}
             </section>
           {% endif %}
+          {% if movies %}
+            <section id="movies" class="mt-5" aria-labelledby="matching-movies-heading">
+              <h2 class="h5" id="matching-movies-heading">Movies</h2>
+              <p class="fg-2">Open one, or put it on your shelf.</p>
+              <div class="books">
+                {% for card in movies %}
+                  {% include "includes/movie_card.html" with bare=True %}
+                {% endfor %}
+              </div>
+            </section>
+          {% endif %}
         {% endif %}
         {% if request.htmx and page == 1 %}
           <div id="elsewhere" hx-swap-oob="outerHTML">
             {% if query|length >= 3 and not nav_tags %}
               <section class="discover-elsewhere mt-5" aria-labelledby="open-library-heading">
-                <h2 class="h6 fg-2" id="open-library-heading">Not on OpenRead yet? Add it from Open Library</h2>
+                <h2 class="h6 fg-2" id="open-library-heading">Not on OpenRead yet? Add a book from Open Library</h2>
                 <div id="open-library-results" hx-get="{% url 'catalogue:open_library' %}?q={{ query|urlencode }}" hx-trigger="load" hx-target="this" hx-swap="innerHTML">
                   <p class="small fg-3 mb-0"><span class="spinner-border spinner-sm me-2" aria-hidden="true"></span>Searching Open Library</p>
                 </div>
                 <p class="small fg-2 mt-2 mb-0">From Open Library, the open catalogue of the world's books.</p>
+              </section>
+              <section class="discover-elsewhere mt-4" aria-labelledby="wikidata-films-heading">
+                <h2 class="h6 fg-2" id="wikidata-films-heading">Or add a movie from Wikidata</h2>
+                <div id="film-results" hx-get="{% url 'catalogue:films' %}?q={{ query|urlencode }}" hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+                  <p class="small fg-3 mb-0"><span class="spinner-border spinner-sm me-2" aria-hidden="true"></span>Searching Wikidata</p>
+                </div>
+                <p class="small fg-2 mt-2 mb-0">From Wikidata, with posters from Wikimedia Commons.</p>
               </section>
             {% endif %}
           </div>

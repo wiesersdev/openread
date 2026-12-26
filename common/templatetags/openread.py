@@ -41,6 +41,8 @@ def surname(authors: str) -> str:
 
 
 def _cover_url(work) -> str:
+    if work is None:
+        return ""
     source = ""
     for expression in work.expressions.all():
         for edition in expression.editions.all():
@@ -49,6 +51,12 @@ def _cover_url(work) -> str:
             if edition.cover_source and not source:
                 source = edition.cover_source
     return source
+
+
+def _stop_cover(stop) -> str:
+    if stop.movie_id:
+        return stop.movie.cover_url
+    return _cover_url(stop.work)
 
 
 def _excerpt(text: str, length: int = 280) -> str:
@@ -73,15 +81,12 @@ def _fan(track, width: int):
         offset = index - middle
         covers.append(
             {
-                "src": _cover_url(stop.work),
+                "src": _stop_cover(stop),
                 "rotate": f"{offset * tilt:.2f}",
                 "z": 10 - round(abs(offset)),
             }
         )
-    total = getattr(track, "book_count", None)
-    if total is None:
-        total = len(stops)
-    return covers, overlap, spread, total
+    return covers, overlap, spread, len(stops)
 
 
 @register.inclusion_tag("includes/track_shelf.html")
@@ -109,11 +114,19 @@ def _card_year(year: int | None) -> str:
 
 
 @register.inclusion_tag("includes/track_card.html")
-def track_card(track, showcase=False):
+def track_card(track, showcase=False, status="", progress=""):
     """The track card from openread.cloud: covers on a shelf, then why the track exists."""
     covers, overlap, spread, total = _fan(track, 26)
-    year_from = getattr(track, "year_from", None)
-    year_to = getattr(track, "year_to", None)
+    stops = list(track.stops.all())
+    years = []
+    book_count = sum(1 for stop in stops if stop.work_id)
+    movie_count = sum(1 for stop in stops if stop.movie_id)
+    for stop in stops:
+        year = stop.movie.year if stop.movie_id else (stop.work.year if stop.work_id else None)
+        if year is not None:
+            years.append(year)
+    year_from = min(years) if years else None
+    year_to = max(years) if years else None
     span = (
         f"{_card_year(year_from)} – {_card_year(year_to)}"
         if year_from is not None and year_to is not None and total > 1
@@ -129,13 +142,27 @@ def track_card(track, showcase=False):
         "spread": f"{spread:.3f}",
         "cover_width": 26,
         "total": total,
+        "book_count": book_count,
+        "movie_count": movie_count,
         "span": span,
         "showcase": showcase,
+        "status": status,
+        "progress": progress,
         "tags": list(track.tags or [])[:3],
         "backdrop": for_track(track),
         "tagline": tagline,
         "why": _excerpt(description) if description and description != tagline else "",
     }
+
+
+@register.filter
+def of_kind(cards, kind: str):
+    """Books or movies from a mixed shelf of cards."""
+    if not cards:
+        return []
+    if kind == "movie":
+        return [card for card in cards if getattr(card, "kind", "book") == "movie"]
+    return [card for card in cards if getattr(card, "kind", "book") != "movie"]
 
 
 @register.filter
