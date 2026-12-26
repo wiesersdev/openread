@@ -1,0 +1,56 @@
+<div id="movie-status">
+  {% if request.user.is_authenticated %}
+    <div class="btn-group">
+      {% if watch %}
+        <button class="btn-solid btn-styled theme-primary" type="button" data-bs-toggle="menu" data-bs-strategy="fixed" aria-expanded="false">
+          {% if watch.status == "want" %}{% include "includes/icon.html" with name="bookmark-fill" %}
+          {% elif watch.status == "watching" %}{% include "includes/icon.html" with name="eye" %}
+          {% elif watch.status == "paused" %}{% include "includes/icon.html" with name="pause-circle" %}
+          {% elif watch.status == "watched" %}{% include "includes/icon.html" with name="check-circle-fill" %}
+          {% else %}{% include "includes/icon.html" with name="stop-circle" %}{% endif %}
+          {{ watch.get_status_display }}
+          {% include "includes/icon.html" with name="chevron-expand" %}
+        </button>
+      {% else %}
+        <button class="btn-solid btn-styled theme-primary" type="button"
+                hx-post="{% url 'bookshelf:watch' movie.slug %}"
+                hx-vals='{"status": "want"}'
+                hx-target="#movie-status" hx-swap="outerHTML">
+          {% include "includes/icon.html" with name="bookmark" %}Want to watch
+        </button>
+        <button class="btn-solid btn-styled theme-primary menu-toggle-split" type="button" data-bs-toggle="menu" data-bs-strategy="fixed" aria-expanded="false">
+          {% include "includes/icon.html" with name="chevron-expand" %}
+          <span class="visually-hidden">Toggle menu</span>
+        </button>
+      {% endif %}
+      <div class="menu">
+        {% for value, label in statuses.choices %}
+          {% if watch and value != watch.status or not watch and value != "want" %}
+            <form method="post" action="{% url 'bookshelf:watch' movie.slug %}" hx-post="{% url 'bookshelf:watch' movie.slug %}" hx-target="#movie-status" hx-swap="outerHTML">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="{{ value }}">
+              <button class="menu-item" type="submit">
+                {% if value == "want" %}{% include "includes/icon.html" with name="bookmark" %}
+                {% elif value == "watching" %}{% include "includes/icon.html" with name="eye" %}
+                {% elif value == "paused" %}{% include "includes/icon.html" with name="pause-circle" %}
+                {% elif value == "watched" %}{% include "includes/icon.html" with name="check-circle" %}
+                {% else %}{% include "includes/icon.html" with name="stop-circle" %}{% endif %}
+                {{ label }}
+              </button>
+            </form>
+          {% endif %}
+        {% endfor %}
+        {% if watch %}
+          <hr class="menu-divider">
+          <form method="post" action="{% url 'bookshelf:watch' movie.slug %}" hx-post="{% url 'bookshelf:watch' movie.slug %}" hx-target="#movie-status" hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="">
+            <button class="menu-item" type="submit">Remove from shelf</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <a class="btn-solid btn-styled theme-primary" href="{% url 'account_login' %}?next={{ movie.movie.get_absolute_url }}">{% include "includes/icon.html" with name="bookmark" %}Want to watch</a>
+  {% endif %}
+</div>

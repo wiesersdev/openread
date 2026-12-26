@@ -2,28 +2,40 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from bookshelf.models import Reading
-from catalogue.models import Work
+from bookshelf.models import Reading, Watch
+from catalogue.models import Movie, Work
 from common.slugs import unique_slug
 from tracks.models import Track, TrackFollow, TrackSkip, TrackStop
-from tracks.selectors import ordered_works
+from tracks.selectors import ordered_stops
+
+StopItem = Work | Movie
 
 
 @transaction.atomic
-def track_create(*, owner, title: str, description: str, works: list[Work]) -> Track:
+def track_create(
+    *, owner, title: str, description: str, works: list[Work] | None = None, items: list[StopItem] | None = None
+) -> Track:
     track = Track.objects.create(
         owner=owner,
         slug=unique_slug(Track, title),
         title=title.strip(),
         description=description.strip(),
     )
-    _replace_stops(track=track, works=works)
+    _replace_stops(track=track, items=items if items is not None else list(works or []))
     return track
 
 
 @transaction.atomic
 def track_update(
-    *, user, track: Track, title: str, description: str, works: list[Work], backdrop: str, image=None
+    *,
+    user,
+    track: Track,
+    title: str,
+    description: str,
+    works: list[Work] | None = None,
+    items: list[StopItem] | None = None,
+    backdrop: str,
+    image=None,
 ) -> Track:
     _owned(user, track)
     track.title = title.strip()
@@ -34,8 +46,12 @@ def track_update(
         track.image.save(_picture_name(track, image), image, save=False)
         fields.append("image")
     track.save(update_fields=fields)
-    _replace_stops(track=track, works=works)
-    TrackSkip.objects.filter(track=track).exclude(work__in=works).delete()
+    chosen = items if items is not None else list(works or [])
+    _replace_stops(track=track, items=chosen)
+    keep_works = [item.id for item in chosen if isinstance(item, Work)]
+    keep_movies = [item.id for item in chosen if isinstance(item, Movie)]
+    TrackSkip.objects.filter(track=track, work_id__isnull=False).exclude(work_id__in=keep_works).delete()
+    TrackSkip.objects.filter(track=track, movie_id__isnull=False).exclude(movie_id__in=keep_movies).delete()
     for follow in TrackFollow.objects.filter(track=track, state=TrackFollow.State.FOLLOWING):
         advance_track(user=follow.user, track=track)
     return track
@@ -65,19 +81,28 @@ def _owned(user, track: Track) -> None:
         raise PermissionDenied("Only the reader who made this track can change it.")
 
 
-def _replace_stops(*, track: Track, works: list[Work]) -> None:
-    if len(works) > 100:
-        raise ValidationError("A track can hold at most 100 books.")
-    seen: set[int] = set()
-    ordered: list[Work] = []
-    for work in works:
-        if work.id in seen:
+def _replace_stops(*, track: Track, items: list[StopItem]) -> None:
+    if len(items) > 100:
+        raise ValidationError("A track can hold at most 100 items.")
+    seen: set[tuple[str, int]] = set()
+    ordered: list[StopItem] = []
+    for item in items:
+        key = ("movie", item.id) if isinstance(item, Movie) else ("book", item.id)
+        if key in seen:
             continue
-        seen.add(work.id)
-        ordered.append(work)
+        seen.add(key)
+        ordered.append(item)
     track.stops.all().delete()
     TrackStop.objects.bulk_create(
-        [TrackStop(track=track, position=position, work=work) for position, work in enumerate(ordered, start=1)]
+        [
+            TrackStop(
+                track=track,
+                position=position,
+                work=item if isinstance(item, Work) else None,
+                movie=item if isinstance(item, Movie) else None,
+            )
+            for position, item in enumerate(ordered, start=1)
+        ]
     )
 
 
@@ -108,55 +133,79 @@ def follow_set(*, user, track: Track, state: str | None) -> TrackFollow | None:
 
 
 @transaction.atomic
-def skip_set(*, user, track: Track, work: Work, reason: str | None) -> None:
-    if work.id not in set(track.stops.values_list("work_id", flat=True)):
+def skip_set(*, user, track: Track, work: Work | None = None, movie: Movie | None = None, reason: str | None) -> None:
+    if (work is None) == (movie is None):
+        raise ValidationError("Choose a book or a movie on this track.")
+    if work is not None and work.id not in set(track.stops.values_list("work_id", flat=True)):
         raise ValidationError("That book is not on this track.")
+    if movie is not None and movie.id not in set(track.stops.values_list("movie_id", flat=True)):
+        raise ValidationError("That movie is not on this track.")
+    lookup = {"user": user, "track": track, "work": work, "movie": movie}
     if reason is None:
-        TrackSkip.objects.filter(user=user, track=track, work=work).delete()
+        TrackSkip.objects.filter(**lookup).delete()
     else:
         if reason not in TrackSkip.Reason.values:
             raise ValidationError("Choose a reason.")
-        TrackSkip.objects.update_or_create(
-            user=user,
-            track=track,
-            work=work,
-            defaults={"reason": reason},
-        )
+        TrackSkip.objects.update_or_create(**lookup, defaults={"reason": reason})
     follow = TrackFollow.objects.filter(user=user, track=track).first()
     if follow is not None and follow.state == TrackFollow.State.FOLLOWING:
         advance_track(user=user, track=track)
 
 
+def _stop_done(*, user, track: Track, stop: TrackStop, skipped_works: set[int], skipped_movies: set[int]) -> bool:
+    if stop.work_id:
+        if stop.work_id in skipped_works:
+            return True
+        return Reading.objects.filter(user=user, work_id=stop.work_id, status=Reading.Status.FINISHED).exists()
+    if stop.movie_id in skipped_movies:
+        return True
+    return Watch.objects.filter(user=user, movie_id=stop.movie_id, status=Watch.Status.WATCHED).exists()
+
+
 @transaction.atomic
 def advance_track(*, user, track: Track) -> None:
-    """Complete a followed track whose stops are all done, or queue the next book."""
+    """Complete a followed track whose stops are all done, or queue the next item."""
     follow = TrackFollow.objects.filter(user=user, track=track, state=TrackFollow.State.FOLLOWING).first()
     if follow is None:
         return
-    works = ordered_works(track)
-    if not works:
+    stops = ordered_stops(track)
+    if not stops:
         return
-    skipped = set(TrackSkip.objects.filter(user=user, track=track).values_list("work_id", flat=True))
-    finished = set(
-        Reading.objects.filter(user=user, status=Reading.Status.FINISHED, work__in=works).values_list(
-            "work_id", flat=True
-        )
+    skipped_works = set(
+        TrackSkip.objects.filter(user=user, track=track, work_id__isnull=False).values_list("work_id", flat=True)
     )
-    nxt = next((work for work in works if work.id not in finished and work.id not in skipped), None)
+    skipped_movies = set(
+        TrackSkip.objects.filter(user=user, track=track, movie_id__isnull=False).values_list("movie_id", flat=True)
+    )
+    nxt = next(
+        (
+            stop
+            for stop in stops
+            if not _stop_done(
+                user=user, track=track, stop=stop, skipped_works=skipped_works, skipped_movies=skipped_movies
+            )
+        ),
+        None,
+    )
     if nxt is None:
         follow.state = TrackFollow.State.COMPLETED
         follow.completed_at = timezone.now()
         follow.save(update_fields=["state", "completed_at", "updated_at"])
         return
-    if not Reading.objects.filter(user=user, work=nxt).exists():
-        Reading.objects.create(user=user, work=nxt, status=Reading.Status.WANT)
+    if nxt.work_id and not Reading.objects.filter(user=user, work_id=nxt.work_id).exists():
+        Reading.objects.create(user=user, work_id=nxt.work_id, status=Reading.Status.WANT)
+    if nxt.movie_id and not Watch.objects.filter(user=user, movie_id=nxt.movie_id).exists():
+        Watch.objects.create(user=user, movie_id=nxt.movie_id, status=Watch.Status.WANT)
 
 
-def advance_tracks_containing(*, user, work: Work) -> None:
-    track_ids = TrackFollow.objects.filter(
-        user=user,
-        state=TrackFollow.State.FOLLOWING,
-        track__stops__work=work,
-    ).values_list("track_id", flat=True)
+def advance_tracks_containing(*, user, work: Work | None = None, movie: Movie | None = None) -> None:
+    follows = TrackFollow.objects.filter(user=user, state=TrackFollow.State.FOLLOWING)
+    if work is not None:
+        follows = follows.filter(track__stops__work=work)
+    elif movie is not None:
+        follows = follows.filter(track__stops__movie=movie)
+    else:
+        return
+    track_ids = follows.values_list("track_id", flat=True)
     for track in Track.objects.filter(id__in=track_ids):
         advance_track(user=user, track=track)

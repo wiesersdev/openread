@@ -1,6 +1,6 @@
 from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import connection
-from django.db.models import Count, Exists, Func, Max, Min, OuterRef, Prefetch, Q, TextField, Value
+from django.db.models import Count, Exists, Func, OuterRef, Prefetch, Q, TextField, Value
 
 from catalogue.models import Author, Edition, Expression, Work
 from catalogue.selectors import search_tsquery, works_for_cards
@@ -12,7 +12,7 @@ def public_tracks():
 
 
 def _stops_with_covers():
-    """Stops in reading order, with only the editions a cover can come from.
+    """Stops in order, with only the editions a cover can come from.
 
     The shelf looks for a stored cover, then a cover URL. The rest of the
     edition rows are the Open Library catalogue and are not needed here.
@@ -22,7 +22,7 @@ def _stops_with_covers():
         Prefetch("editions", queryset=covers)
     )
     return (
-        TrackStop.objects.select_related("work")
+        TrackStop.objects.select_related("work", "movie")
         .prefetch_related(Prefetch("work__expressions", queryset=expressions))
         .order_by("position")
     )
@@ -30,69 +30,103 @@ def _stops_with_covers():
 
 def tracks_for_cards(queryset):
     """Tracks with their stops and covers, ready for the shelf on a card."""
-    return queryset.annotate(
-        book_count=Count("stops"),
-        year_from=Min("stops__work__year"),
-        year_to=Max("stops__work__year"),
-    ).prefetch_related(Prefetch("stops", queryset=_stops_with_covers()))
+    return queryset.annotate(book_count=Count("stops")).prefetch_related(
+        Prefetch("stops", queryset=_stops_with_covers())
+    )
 
 
 def track_with_stops(slug: str) -> Track | None:
     return Track.objects.filter(slug=slug).prefetch_related(Prefetch("stops", queryset=_stops_with_covers())).first()
 
 
+def ordered_stops(track: Track) -> list[TrackStop]:
+    return list(track.stops.select_related("work", "movie").order_by("position"))
+
+
 def ordered_works(track: Track) -> list[Work]:
-    ids = list(track.stops.order_by("position").values_list("work_id", flat=True))
+    ids = [stop.work_id for stop in ordered_stops(track) if stop.work_id]
     if not ids:
         return []
     found = {work.id: work for work in works_for_cards().filter(id__in=ids)}
     return [found[work_id] for work_id in ids if work_id in found]
 
 
+def stop_token(stop: TrackStop) -> str:
+    if stop.movie_id:
+        return f"movie:{stop.movie.slug}"
+    return f"book:{stop.work.slug}"
+
+
 def progress_summary(*, user, tracks) -> dict[int, tuple[int, int, int | None]]:
-    """Done, total, and the next work id for each track. The books themselves stay unloaded."""
-    from bookshelf.models import Reading
+    """Done, total, and the next stop id for each track. The items themselves stay unloaded."""
+    from bookshelf.models import Reading, Watch
 
     track_ids = [track.id for track in tracks]
     if not track_ids:
         return {}
-    by_track: dict[int, list[int]] = {track_id: [] for track_id in track_ids}
+    by_track: dict[int, list[tuple[int, int | None, int | None]]] = {track_id: [] for track_id in track_ids}
     work_ids: set[int] = set()
+    movie_ids: set[int] = set()
     stops = (
         TrackStop.objects.filter(track_id__in=track_ids)
         .order_by("track_id", "position")
-        .values_list("track_id", "work_id")
+        .values_list("id", "track_id", "work_id", "movie_id")
     )
-    for track_id, work_id in stops:
-        by_track[track_id].append(work_id)
-        work_ids.add(work_id)
-    skipped = set(TrackSkip.objects.filter(user=user, track_id__in=track_ids).values_list("track_id", "work_id"))
-    finished: set[int] = set()
+    for stop_id, track_id, work_id, movie_id in stops:
+        by_track[track_id].append((stop_id, work_id, movie_id))
+        if work_id:
+            work_ids.add(work_id)
+        if movie_id:
+            movie_ids.add(movie_id)
+    skipped_works = set(
+        TrackSkip.objects.filter(user=user, track_id__in=track_ids, work_id__isnull=False).values_list(
+            "track_id", "work_id"
+        )
+    )
+    skipped_movies = set(
+        TrackSkip.objects.filter(user=user, track_id__in=track_ids, movie_id__isnull=False).values_list(
+            "track_id", "movie_id"
+        )
+    )
+    finished_works: set[int] = set()
+    watched: set[int] = set()
     if work_ids:
-        finished = set(
+        finished_works = set(
             Reading.objects.filter(
                 user=user,
                 work_id__in=work_ids,
                 status=Reading.Status.FINISHED,
             ).values_list("work_id", flat=True)
         )
+    if movie_ids:
+        watched = set(
+            Watch.objects.filter(
+                user=user,
+                movie_id__in=movie_ids,
+                status=Watch.Status.WATCHED,
+            ).values_list("movie_id", flat=True)
+        )
     summary = {}
-    for track_id, ids in by_track.items():
+    for track_id, rows in by_track.items():
         done = 0
         nxt = None
-        for work_id in ids:
-            if work_id in finished or (track_id, work_id) in skipped:
+        for stop_id, work_id, movie_id in rows:
+            finished = (work_id and work_id in finished_works) or (movie_id and movie_id in watched)
+            skipped = (work_id and (track_id, work_id) in skipped_works) or (
+                movie_id and (track_id, movie_id) in skipped_movies
+            )
+            if finished or skipped:
                 done += 1
             elif nxt is None:
-                nxt = work_id
-        summary[track_id] = (done, len(ids), nxt)
+                nxt = stop_id
+        summary[track_id] = (done, len(rows), nxt)
     return summary
 
 
-def progress_for(*, user, track: Track) -> tuple[int, int, Work | None]:
+def progress_for(*, user, track: Track) -> tuple[int, int, TrackStop | None]:
     """How many stops are done, how many there are, and the next one."""
     done, total, nxt_id = progress_summary(user=user, tracks=[track]).get(track.id, (0, 0, None))
-    nxt = Work.objects.filter(pk=nxt_id).only("id", "slug").first() if nxt_id else None
+    nxt = TrackStop.objects.select_related("work", "movie").filter(pk=nxt_id).first() if nxt_id else None
     return done, total, nxt
 
 
@@ -102,10 +136,25 @@ def follow_for(*, user, track: Track) -> TrackFollow | None:
     return TrackFollow.objects.filter(user=user, track=track).first()
 
 
-def skipped_ids(*, user, track: Track) -> set[int]:
+def skipped_keys(*, user, track: Track) -> set[tuple[str, int]]:
     if not user.is_authenticated:
         return set()
-    return set(TrackSkip.objects.filter(user=user, track=track).values_list("work_id", flat=True))
+    keys = set()
+    for work_id, movie_id in TrackSkip.objects.filter(user=user, track=track).values_list("work_id", "movie_id"):
+        if work_id:
+            keys.add(("book", work_id))
+        if movie_id:
+            keys.add(("movie", movie_id))
+    return keys
+
+
+def skipped_ids(*, user, track: Track) -> set[int]:
+    """Work ids skipped on this track. Kept for callers that still speak in books."""
+    if not user.is_authenticated:
+        return set()
+    return set(
+        TrackSkip.objects.filter(user=user, track=track, work_id__isnull=False).values_list("work_id", flat=True)
+    )
 
 
 class _ArrayToString(Func):
@@ -121,6 +170,8 @@ def _track_word(word: str) -> Q:
         Q(tagline__icontains=word),
         Q(description__icontains=word),
         Q(_tag_text__icontains=word),
+        Q(stops__movie__title__icontains=word),
+        Q(stops__movie__director__icontains=word),
     ]
     tsq = search_tsquery(word)
     if tsq:
@@ -147,7 +198,7 @@ def matching_tracks(*, tags: list[str], words: list[str]):
     found = found.annotate(_tag_text=_ArrayToString("tags", Value(" ")))
     for word in words:
         found = found.filter(_track_word(word))
-    return found
+    return found.distinct()
 
 
 def public_tag_counts(selected: list[str]) -> list[tuple[str, int]]:

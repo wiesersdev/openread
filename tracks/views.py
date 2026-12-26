@@ -4,15 +4,15 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
-from bookshelf.models import Reading
-from catalogue.models import Work
-from catalogue.selectors import present_works, search_works
+from bookshelf.models import Reading, Watch
+from catalogue.models import Movie, Work
+from catalogue.selectors import present_movie, present_works, search_movies, search_works, works_queryset
 from common.http import login_required
 from common.languages import reading_languages
 from tracks.backdrops import for_track
 from tracks.forms import FollowForm, SkipForm, TrackForm
 from tracks.models import Track, TrackFollow
-from tracks.selectors import follow_for, ordered_works, progress_for, skipped_ids, track_with_stops
+from tracks.selectors import follow_for, ordered_stops, progress_for, skipped_keys, stop_token, track_with_stops
 from tracks.services import follow_set, skip_set, track_create, track_delete, track_update
 
 
@@ -28,44 +28,71 @@ def detail(request, slug: str):
     if track is None or (track.is_retired and not _can_see_retired(request, track)):
         raise Http404("No track with that name.")
     languages = reading_languages(request)
-    works = ordered_works(track)
+    ordered = ordered_stops(track)
+    work_ids = [stop.work_id for stop in ordered if stop.work_id]
+    found = {work.id: work for work in works_queryset().filter(id__in=work_ids)}
+    works = [found[work_id] for work_id in work_ids if work_id in found]
+    movies = [stop.movie for stop in ordered if stop.movie_id]
     cards = {card.work.id: card for card in present_works(works=works, languages=languages)}
-    skipped = skipped_ids(user=request.user, track=track)
-    statuses = {}
-    done, total, nxt = (0, len(works), None)
+    movie_cards = {card.movie.id: card for card in (present_movie(movie) for movie in movies)}
+    skipped = skipped_keys(user=request.user, track=track)
+    book_status = {}
+    movie_status = {}
+    done, total, nxt = (0, len(ordered), None)
     if request.user.is_authenticated:
         done, total, nxt = progress_for(user=request.user, track=track)
-        statuses = dict(Reading.objects.filter(user=request.user, work__in=works).values_list("work_id", "status"))
+        book_status = dict(Reading.objects.filter(user=request.user, work__in=works).values_list("work_id", "status"))
+        movie_status = dict(Watch.objects.filter(user=request.user, movie__in=movies).values_list("movie_id", "status"))
     follow = follow_for(user=request.user, track=track)
     following = bool(follow and follow.state == TrackFollow.State.FOLLOWING)
     stops = []
+    years = []
     for number, stop in enumerate(track.stops.all(), start=1):
-        card = cards.get(stop.work_id)
-        if card is None:
-            continue
+        if stop.movie_id:
+            card = movie_cards.get(stop.movie_id)
+            if card is None:
+                continue
+            year = str(card.year) if card.year else ""
+            finished = movie_status.get(stop.movie_id) == Watch.Status.WATCHED
+            skipped_here = ("movie", stop.movie_id) in skipped
+            url = card.movie.get_absolute_url()
+            skip_url = "movie"
+        else:
+            card = cards.get(stop.work_id)
+            if card is None:
+                continue
+            year = _year_label(card)
+            finished = book_status.get(stop.work_id) == Reading.Status.FINISHED
+            skipped_here = ("book", stop.work_id) in skipped
+            url = card.work.get_absolute_url()
+            skip_url = "book"
+        if card.year is not None:
+            years.append(card)
         stops.append(
             {
                 "number": number,
                 "title": card.title,
                 "authors": card.authors,
-                "year": _year_label(card),
+                "year": year,
                 "cover": card.cover,
-                "url": card.work.get_absolute_url(),
+                "url": url,
                 "slug": card.slug,
+                "kind": skip_url,
                 "note": stop.note,
                 "window": stop.canon_window,
-                "skipped": stop.work_id in skipped,
-                "finished": statuses.get(stop.work_id) == Reading.Status.FINISHED,
-                "up_next": bool(following and nxt and nxt.id == stop.work_id),
+                "skipped": skipped_here,
+                "finished": finished,
+                "up_next": bool(following and nxt and nxt.id == stop.id),
             }
         )
-    dated = [card for card in cards.values() if card.year is not None]
     span = ""
-    if len(dated) > 1:
-        oldest = min(dated, key=lambda card: card.year)
-        newest = max(dated, key=lambda card: card.year)
+    if len(years) > 1:
+        oldest = min(years, key=lambda card: card.year)
+        newest = max(years, key=lambda card: card.year)
         span = f"{_year_label(oldest)} – {_year_label(newest)}"
-    next_stop = next((stop for stop in stops if nxt and stop["slug"] == nxt.slug), None)
+    next_stop = next((stop for stop in stops if stop["up_next"]), None)
+    book_count = sum(1 for stop in stops if stop["kind"] == "book")
+    movie_count = sum(1 for stop in stops if stop["kind"] == "movie")
     return render(
         request,
         "tracks/detail.html",
@@ -79,6 +106,8 @@ def detail(request, slug: str):
             "next_stop": next_stop,
             "has_notes": any(stop["note"] for stop in stops),
             "finished_count": sum(1 for stop in stops if stop["finished"]),
+            "book_count": book_count,
+            "movie_count": movie_count,
         },
     )
 
@@ -119,6 +148,21 @@ def skip(request, slug: str, work_slug: str):
 
 @login_required
 @require_POST
+def skip_movie(request, slug: str, movie_slug: str):
+    track = _track_or_404(slug)
+    movie = get_object_or_404(Movie, slug=movie_slug)
+    form = SkipForm(request.POST)
+    if not form.is_valid():
+        return HttpResponse("Choose a reason.", status=422)
+    try:
+        skip_set(user=request.user, track=track, movie=movie, reason=form.cleaned_data["reason"])
+    except ValidationError as exc:
+        return HttpResponse(exc.messages[0], status=422)
+    return redirect(track)
+
+
+@login_required
+@require_POST
 def create(request):
     track = track_create(owner=request.user, title="Untitled track", description="", works=[])
     return redirect("tracks:edit", slug=track.slug)
@@ -132,14 +176,14 @@ def edit(request, slug: str):
     if request.method == "POST":
         form = TrackForm(request.POST, request.FILES, track=track)
         if form.is_valid():
-            works = _works_for_slugs(form.cleaned_data["slugs"])
+            items = _items_for_tokens(form.cleaned_data["slugs"])
             try:
                 track_update(
                     user=request.user,
                     track=track,
                     title=form.cleaned_data["title"],
                     description=form.cleaned_data["description"],
-                    works=works,
+                    items=items,
                     backdrop=form.cleaned_data["backdrop"],
                     image=form.cleaned_data.get("image"),
                 )
@@ -148,31 +192,33 @@ def edit(request, slug: str):
             messages.success(request, "Track saved.")
             return redirect(track)
         posted = [part.strip() for part in request.POST.get("slugs", "").split(",") if part.strip()]
-        works = _works_for_slugs(posted)
+        items = _items_for_tokens(posted)
     else:
-        slugs = list(track.stops.order_by("position").values_list("work__slug", flat=True))
+        stops = ordered_stops(track)
         form = TrackForm(
             track=track,
             initial={
                 "title": track.title,
                 "description": track.description,
-                "slugs": ",".join(slugs),
+                "slugs": ",".join(stop_token(stop) for stop in stops),
                 "backdrop": for_track(track),
             },
         )
-        works = ordered_works(track)
-    books = present_works(works=works, languages=languages)
+        items = [stop.movie if stop.movie_id else stop.work for stop in stops]
+    books = _present_items(items, languages)
     return render(request, "tracks/edit.html", {"track": track, "form": form, "books": books})
 
 
 @login_required
 def search(request):
     languages = reading_languages(request)
-    found = search_works(query=request.GET.get("q", ""), limit=8, cards=True)
+    query = request.GET.get("q", "")
+    books = present_works(works=search_works(query=query, limit=6, cards=True), languages=languages)
+    movies = [present_movie(movie) for movie in search_movies(query=query, limit=6)]
     return render(
         request,
         "tracks/search_results.html",
-        {"books": present_works(works=found, languages=languages)},
+        {"books": books, "movies": movies},
     )
 
 
@@ -199,6 +245,42 @@ def _own_track(request, slug: str) -> Track:
     return track
 
 
-def _works_for_slugs(slugs: list[str]) -> list[Work]:
-    found = {work.slug: work for work in Work.objects.filter(slug__in=slugs)}
-    return [found[slug] for slug in slugs if slug in found]
+def _items_for_tokens(tokens: list[str]):
+    items = []
+    for token in tokens:
+        kind, slug = token.split(":", 1) if ":" in token else ("book", token)
+        if kind == "movie":
+            movie = Movie.objects.filter(slug=slug).first()
+            if movie is not None:
+                items.append(movie)
+        else:
+            work = Work.objects.filter(slug=slug).first()
+            if work is not None:
+                items.append(work)
+    return items
+
+
+def _present_items(items, languages):
+    cards = []
+    for item in items:
+        if isinstance(item, Movie):
+            card = present_movie(item)
+            cards.append(
+                {
+                    "slug": f"movie:{card.slug}",
+                    "title": card.title,
+                    "authors": card.authors,
+                    "kind": "movie",
+                }
+            )
+        else:
+            card = present_works(works=[item], languages=languages)[0]
+            cards.append(
+                {
+                    "slug": f"book:{card.slug}",
+                    "title": card.title,
+                    "authors": card.authors,
+                    "kind": "book",
+                }
+            )
+    return cards

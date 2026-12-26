@@ -1,8 +1,8 @@
 from django.db import transaction
 from django.utils import timezone
 
-from bookshelf.models import OwnedWork, Reading
-from catalogue.models import Work
+from bookshelf.models import OwnedWork, Reading, Watch
+from catalogue.models import Movie, Work
 
 
 @transaction.atomic
@@ -33,10 +33,38 @@ def reading_set(*, user, work: Work, status: str | None) -> Reading | None:
     return reading
 
 
-def _advance_tracks(*, user, work: Work) -> None:
+def _advance_tracks(*, user, work: Work | None = None, movie: Movie | None = None) -> None:
     from tracks.services import advance_tracks_containing
 
-    advance_tracks_containing(user=user, work=work)
+    advance_tracks_containing(user=user, work=work, movie=movie)
+
+
+@transaction.atomic
+def watch_set(*, user, movie: Movie, status: str | None) -> Watch | None:
+    """Set a reader's status for a movie, or clear it. Moves the tracks they follow."""
+    if status is None:
+        Watch.objects.filter(user=user, movie=movie).delete()
+        _advance_tracks(user=user, movie=movie)
+        return None
+
+    today = timezone.localdate()
+    watch, _created = Watch.objects.get_or_create(
+        user=user,
+        movie=movie,
+        defaults={"status": status},
+    )
+    watch.status = status
+    if status == Watch.Status.WATCHING and watch.started_on is None:
+        watch.started_on = today
+    if status == Watch.Status.WATCHED:
+        watch.finished_on = today
+        if watch.started_on is None:
+            watch.started_on = today
+    else:
+        watch.finished_on = None
+    watch.save()
+    _advance_tracks(user=user, movie=movie)
+    return watch
 
 
 @transaction.atomic

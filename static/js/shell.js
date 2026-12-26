@@ -13,7 +13,7 @@
   };
   const collapsedSearch = () => mobileNav() || searchCollapsed();
   const placeholderFor = (tags) =>
-    tags ? `Search in ${tags.split(",").filter(Boolean).join(", ")}` : "A subject, a book or an author";
+    tags ? `Search in ${tags.split(",").filter(Boolean).join(", ")}` : "A subject, a book, a movie or an author";
   const isApple = () => {
     const platform = navigator.userAgentData?.platform || navigator.platform || "";
     const ua = navigator.userAgent || "";

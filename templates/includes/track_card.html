@@ -2,7 +2,7 @@
 <article class="card track-card h-100 overflow-hidden">
   {% track_shelf track %}
   <div class="card-body track-card-body d-flex flex-column">
-    <div class="text-uppercase fw-semibold fg-3 track-card-kicker">Reading track</div>
+    <div class="text-uppercase fw-semibold fg-3 track-card-kicker">{% if status %}{{ status }}{% elif movie_count and not book_count %}Movie track{% elif book_count and not movie_count %}Reading track{% else %}Track{% endif %}</div>
     <h3 class="track-card-title fw-bold lh-sm">
       <a class="stretched-link link-body-emphasis text-decoration-none" href="{{ track.get_absolute_url }}">{{ track.title }}</a>
     </h3>
@@ -22,7 +22,7 @@
     {% endif %}
     <div class="fg-3 mt-auto border-top track-card-text track-card-foot">
       <div class="d-flex align-items-center gap-2">
-        <span class="me-auto">{{ total }} book{{ total|pluralize }}{% if span %} · {{ span }}{% endif %}</span>
+        <span class="me-auto">{% if progress %}{{ progress }}{% elif movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}{% if span %} · {{ span }}{% endif %}</span>
         {% if showcase %}
           <a class="track-card-details position-relative fw-medium text-decoration-none" style="z-index: 2;" href="{{ track.get_absolute_url }}">Details →<span class="visually-hidden">: {{ track.title }}</span></a>
         {% endif %}

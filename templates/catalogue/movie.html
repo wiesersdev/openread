@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load openread %}
+{% block title %}{{ movie.title }} · OpenRead{% endblock %}
+{% block content %}
+  <div class="container py-5 book-page">
+    <header class="text-center">
+      <div class="book-hero-cover mx-auto mb-4">
+        {% include "includes/cover.html" with src=movie.cover title=movie.title author=movie.authors %}
+      </div>
+      <p class="small fg-3 mb-2">Film</p>
+      <h1 class="book-title fw-bold mb-2">{{ movie.title }}</h1>
+      <p class="fs-lg mb-1">{{ movie.authors }}</p>
+      {% if movie.year %}
+        <p class="small fg-3 mb-0">{{ movie.year }}</p>
+      {% endif %}
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4">
+        {% include "includes/movie_status.html" %}
+      </div>
+      {% if movie.overview %}
+        <p class="mt-4 mx-auto fg-2" style="max-width: 36rem;">{{ movie.overview }}</p>
+      {% endif %}
+    </header>
+
+    {% if tracks %}
+      <section class="mt-5" id="tracks">
+        <h2 class="h4 mb-3">On these tracks</h2>
+        <div class="d-flex flex-column gap-4">
+          {% for track in tracks %}
+            {% track_card track %}
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="mt-5">
+      <h2 class="h4">Watchers</h2>
+      {% if watchers %}
+        <div class="avatar-stack">
+          {% for row in watchers|slice:":5" %}
+            <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-secondary' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {{ row.get_status_display }}">
+              {% if row.user.photo %}
+                <img class="avatar-img" src="{{ row.user.photo.url }}" alt="{{ row.user.name }}, {{ row.get_status_display }}">
+              {% else %}
+                <span class="visually-hidden">{{ row.user.name }}, {{ row.get_status_display }}</span>
+                {{ row.user.initials }}
+              {% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="fg-2 mb-0">No one has marked this movie yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

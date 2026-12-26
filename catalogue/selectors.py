@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.db import connection
 from django.db.models import Exists, OuterRef, Prefetch, Q
 
-from catalogue.models import Author, Edition, Expression, Work, WorkAuthor
+from catalogue.models import Author, Edition, Expression, Movie, Work, WorkAuthor
 from common.languages import language_name
 from common.slugs import escape_like
 
@@ -46,6 +46,46 @@ class BookCard:
     curated: bool
     url: str
     expressions: tuple[ExpressionView, ...]
+    kind: str = "book"
+
+
+@dataclass(frozen=True)
+class MovieCard:
+    movie: Movie
+    slug: str
+    title: str
+    authors: str
+    year: int | None
+    cover: str | None
+    overview: str
+    approximate: bool = False
+    kind: str = "movie"
+
+
+def present_movie(movie: Movie) -> MovieCard:
+    return MovieCard(
+        movie=movie,
+        slug=movie.slug,
+        title=movie.title,
+        authors=movie.director or "Unknown director",
+        year=movie.year,
+        cover=movie.cover_url or None,
+        overview=movie.overview,
+    )
+
+
+def movies_for_cards():
+    return Movie.objects.all()
+
+
+def search_movies(*, query: str, limit: int = 24, covers: bool = False) -> list[Movie]:
+    query = query.strip()
+    if not query:
+        return []
+    found = Movie.objects.filter(Q(title__icontains=query) | Q(director__icontains=query)).order_by("title", "year")
+    if covers:
+        found = found.filter(Q(poster__gt="") | Q(poster_source__gt=""))
+    return list(found[:limit])
 
 
 def _author_prefetch():

@@ -9,7 +9,6 @@ from accounts.forms import ProfileForm, WelcomeForm
 from accounts.models import User
 from accounts.selectors import known_tracks, profile_for, public_shelves, public_tracks
 from accounts.services import profile_update
-from catalogue.selectors import present_works
 from common.http import login_required
 from common.languages import language_name, reading_languages
 from tracks.models import Track
@@ -21,7 +20,7 @@ def profile(request, handle: str):
     if reader is None:
         raise Http404("No reader with that name.")
     languages = reading_languages(request)
-    shelves = public_shelves(user=reader)
+    shelves = public_shelves(user=reader, languages=languages)
     tracks = public_tracks(user=reader)
     known, tracks_finished = known_tracks(user=reader)
     spoken = [language_name(code) for code in reader.languages]
@@ -35,8 +34,8 @@ def profile(request, handle: str):
             "spoken": spoken,
             "books_read": len(shelves["finished"]),
             "tracks_finished": tracks_finished,
-            "reading": present_works(works=shelves["reading"], languages=languages),
-            "finished": present_works(works=shelves["finished"], languages=languages),
+            "reading": shelves["reading"],
+            "finished": shelves["finished"],
             "known": known,
             "tracks": {key: _track_cards(rows) for key, rows in tracks.items()},
             "mine": request.user.is_authenticated and request.user.id == reader.id,

@@ -443,7 +443,7 @@ def test_topics_live_in_the_search_menu(client):
 def test_discover_is_one_page_and_a_book_opens_from_it(client, book):
     page = client.get(reverse("discover")).content.decode()
     assert "Discover" in page
-    assert "A subject, a book or an author" in page
+    assert "A subject, a book, a movie or an author" in page
     assert "Loading tracks" in page
     assert "Tracks or books" not in page
 
@@ -494,15 +494,15 @@ def test_the_quick_look_suggests_other_books(client):
     assert "Great Expectations" in page
 
     tracks = client.get(reverse("discover")).content.decode()
-    assert "A subject, a book or an author" in tracks
+    assert "A subject, a book, a movie or an author" in tracks
     assert "site-search-key" in tracks
     assert "A title or an author" not in tracks
 
 
 def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
     page = reader_client.get(reverse("bookshelf:index")).content.decode()
-    assert "Reading now" in page
-    assert "Want to read" in page
+    assert "In progress" in page
+    assert ">Want<" in page or "Want" in page
     assert "Nothing in progress" in page
     assert 'id="shelf-results"' in page
     assert 'id="placeholder-shelf-books"' in page
@@ -522,10 +522,31 @@ def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
         HTTP_HX_TARGET="bookshelf-body",
     )
     body = finished.content.decode()
-    assert "You haven't finished a book here yet." in body
+    assert "You haven" in body and "finished a book or a movie here yet." in body
     assert "Bookshelf" not in body
     assert 'id="placeholder-shelf-books"' not in body
     assert 'href="?shelf=finished"' in body
+    assert 'href="?shelf=finished&amp;kind=movies"' not in body
+    assert 'href="?shelf=finished&kind=movies"' not in body
+
+
+def test_the_tracks_shelf_is_one_grid(reader_client, book, another_book):
+    following = track_create(owner=None, title="Following one", description="A pair.", works=[book, another_book])
+    saved = track_create(owner=None, title="Saved one", description="A pair.", works=[book])
+    reader_client.post(reverse("tracks:follow", args=[following.slug]), {"state": "following"})
+    reader_client.post(reverse("tracks:follow", args=[saved.slug]), {"state": "saved"})
+    page = reader_client.get(reverse("bookshelf:index"), {"shelf": "tracks"}).content.decode()
+    assert "Following one" in page
+    assert "Saved one" in page
+    assert "Following" in page
+    assert "Saved" in page
+    assert "0 of 2" in page
+    assert "Saved for later" not in page
+    assert ">Following</h2>" not in page
+    assert ">Completed</h2>" not in page
+    assert ">Made by you</h2>" not in page
+    shelf = page.split('id="shelf-results"', 1)[1]
+    assert "Create a track" not in shelf
 
 
 def test_the_shelf_swap_keeps_the_next_book_on_a_track(reader_client, book, another_book):
@@ -538,7 +559,9 @@ def test_the_shelf_swap_keeps_the_next_book_on_a_track(reader_client, book, anot
         HTTP_HX_TARGET="bookshelf-body",
     )
     body = page.content.decode()
-    assert "Up next on your tracks" in body
+    assert "Up next" in body
+    assert "Up next on your tracks" not in body
+    assert "Your picks" not in body
     assert "Pride and Prejudice" in body
     assert "Jane Eyre" not in body
 
@@ -713,7 +736,7 @@ def test_signup_can_skip_the_profile_and_the_import(client, reader):
 def test_a_profile_reads_like_the_public_page(reader_client, reader, other):
     mine = reader_client.get(reader.get_absolute_url()).content.decode()
     assert "Edit your profile" in mine
-    assert "0 books read" in mine
+    assert "0 finished" in mine
     assert "No bio yet" in mine
     theirs = reader_client.get(other.get_absolute_url()).content.decode()
     assert "Ask Grace a question" in theirs
@@ -748,7 +771,7 @@ def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch
     assert b"Also here" not in page.content
     assert b"tags%3Dcycling" in page.content
     discover = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
-    assert b"Not on OpenRead yet? Add it from Open Library" in discover.content
+    assert b"Not on OpenRead yet? Add a book from Open Library" in discover.content
     assert b"the open catalogue of the world's books." in discover.content
 
 

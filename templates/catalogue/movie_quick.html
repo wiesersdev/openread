@@ -1,0 +1,23 @@
+<div class="d-flex flex-column sm:flex-row gap-4 align-items-start">
+  <div class="quick-cover mx-auto sm:mx-0">
+    {% include "includes/cover.html" with src=movie.cover title=movie.title author=movie.authors %}
+  </div>
+  <div class="flex-grow-1 min-w-0">
+    <p class="small fg-3 mb-1">Film</p>
+    <h2 class="h3 fw-bold mb-1">{{ movie.title }}</h2>
+    <p class="fs-lg mb-2">{{ movie.authors }}</p>
+    <p class="small fg-3 mb-3">{% if movie.year %}{{ movie.year }}{% endif %}</p>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      {% include "includes/movie_status.html" %}
+      <a class="btn-solid theme-secondary" href="{{ movie.movie.get_absolute_url }}">Open its page{% include "includes/icon.html" with name="arrow-right" %}</a>
+    </div>
+  </div>
+</div>
+{% if tracks %}
+  <h3 class="h6 fw-bold mt-4">On {% if tracks|length == 1 %}a track{% else %}{{ tracks|length }} tracks{% endif %}</h3>
+  <ul class="list-unstyled mb-0">
+    {% for track in tracks %}
+      <li class="mb-1"><a href="{{ track.get_absolute_url }}">{{ track.title }}</a></li>
+    {% endfor %}
+  </ul>
+{% endif %}

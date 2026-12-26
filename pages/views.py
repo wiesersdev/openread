@@ -6,7 +6,9 @@ from django.shortcuts import redirect, render
 from catalogue.selectors import (
     books_for_discover,
     for_languages,
+    present_movie,
     present_works,
+    search_movies,
     search_works,
     with_covers,
     with_editions,
@@ -102,6 +104,18 @@ def _matching_books(request):
     return present_works(works=found, languages=languages)
 
 
+def _matching_movies(request):
+    query = request.GET.get("q", "").strip()
+    if not query:
+        return []
+    found = search_movies(query=query, limit=BOOK_MATCHES)
+    tags = selected_tags(request)
+    if tags:
+        on_tracks = set(matching_tracks(tags=tags, words=[]).values_list("stops__movie_id", flat=True))
+        found = [movie for movie in found if movie.id in on_tracks]
+    return [present_movie(movie) for movie in found]
+
+
 def discover(request):
     query = request.GET.get("q", "").strip()
     try:
@@ -117,11 +131,13 @@ def discover(request):
 
     tracks = []
     books = []
+    movies = []
     more_tracks = False
     if htmx:
         tracks, more_tracks = _track_page(request, page)
         if not paging:
             books = _matching_books(request)
+            movies = _matching_movies(request)
 
     if paging:
         return render(
@@ -142,6 +158,7 @@ def discover(request):
         "more": more_tracks,
         "tracks": tracks,
         "books": books,
+        "movies": movies,
         "lazy": not htmx,
         "track_count": _tracks_matching(request).count() if not htmx else None,
         "oob_search": htmx and target == "discover-body",

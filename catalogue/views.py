@@ -5,11 +5,19 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from bookshelf.models import OwnedWork, Reading
-from bookshelf.services import reading_set
+from bookshelf.models import OwnedWork, Reading, Watch
+from bookshelf.services import reading_set, watch_set
 from catalogue.elsewhere import adopt, search_elsewhere
-from catalogue.models import Author
-from catalogue.selectors import author_books, books_for_discover, present_work, present_works, works_queryset
+from catalogue.films import adopt_film, search_films
+from catalogue.models import Author, Movie
+from catalogue.selectors import (
+    author_books,
+    books_for_discover,
+    present_movie,
+    present_work,
+    present_works,
+    works_queryset,
+)
 from common.http import login_required
 from common.languages import reading_languages
 from tracks.models import Track
@@ -152,6 +160,83 @@ def open_library_add(request):
     added = {"title": original.title if original else title, "url": work.get_absolute_url()}
     query = request.POST.get("q", "").strip()
     return render(request, "catalogue/open_library.html", _elsewhere_context(request, query, added))
+
+
+def _movie_context(request, movie):
+    watch = None
+    if request.user.is_authenticated:
+        watch = Watch.objects.filter(user=request.user, movie=movie).first()
+    on_tracks = (
+        Track.objects.filter(stops__movie=movie, owner__isnull=True, retired_at__isnull=True)
+        .distinct()
+        .order_by("position", "title")
+    )
+    return {
+        "movie": present_movie(movie),
+        "watch": watch,
+        "tracks": tracks_for_cards(on_tracks),
+        "statuses": Watch.Status,
+    }
+
+
+def movie(request, slug: str):
+    found = Movie.objects.filter(slug=slug).first()
+    if found is None:
+        raise Http404("No movie with that name.")
+    watchers = (
+        Watch.objects.filter(movie=found, status__in=[Watch.Status.WATCHING, Watch.Status.WATCHED])
+        .select_related("user")
+        .order_by("status", "user__name")
+    )
+    context = _movie_context(request, found)
+    context["watchers"] = watchers
+    return render(request, "catalogue/movie.html", context)
+
+
+def movie_quick(request, slug: str):
+    found = Movie.objects.filter(slug=slug).first()
+    if found is None:
+        raise Http404("No movie with that name.")
+    return render(request, "catalogue/movie_quick.html", _movie_context(request, found))
+
+
+def _film_context(request, query: str, added=None):
+    films = search_films(query)
+    params = {"q": query}
+    tags = request.GET.get("tags", "").strip() or request.POST.get("tags", "").strip()
+    if tags:
+        params["tags"] = tags
+    return {
+        "query": query,
+        "films": [] if films is None else films,
+        "unavailable": films is None,
+        "added": added,
+        "next": f"{reverse('discover')}?{urlencode(params)}",
+    }
+
+
+def films(request):
+    query = request.GET.get("q", "").strip()
+    return render(request, "catalogue/films.html", _film_context(request, query))
+
+
+@require_POST
+@login_required
+def films_add(request):
+    wikidata = request.POST.get("wikidata", "")
+    title = request.POST.get("title", "")[:500]
+    director = request.POST.get("director", "")[:300]
+    year_raw = request.POST.get("year", "")
+    year = int(year_raw) if year_raw.lstrip("-").isdigit() else None
+    poster = request.POST.get("poster", "")[:1000]
+    try:
+        found = adopt_film(wikidata=wikidata, title=title, director=director, year=year, poster=poster)
+    except ValueError as error:
+        raise Http404("No Wikidata film with that id.") from error
+    watch_set(user=request.user, movie=found, status=Watch.Status.WANT)
+    added = {"title": found.title, "url": found.get_absolute_url()}
+    query = request.POST.get("q", "").strip()
+    return render(request, "catalogue/films.html", _film_context(request, query, added))
 
 
 def author(request, slug: str):

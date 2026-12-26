@@ -1,4 +1,6 @@
-"""Add public reading tracks for subjects the first catalogue does not cover.
+"""Add public tracks for subjects the first catalogue does not cover.
+
+Each track mixes books and movies.
 
 python manage.py add_topic_tracks
 python manage.py add_topic_tracks --covers
@@ -9,8 +11,8 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from catalogue.models import Edition, Work, WorkAuthor
-from catalogue.services import author_get_or_create, work_create
+from catalogue.models import Edition, Movie, Work, WorkAuthor
+from catalogue.services import author_get_or_create, movie_create, work_create
 from tracks.models import Track, TrackStop
 
 TRACKS = [
@@ -23,6 +25,24 @@ TRACKS = [
             "Then two books that look at love and dating as they actually happen now."
         ),
         "tags": ["dating", "love", "relationships", "novels"],
+        "movies": [
+            {
+                "title": "Before Sunrise",
+                "director": "Richard Linklater",
+                "year": 1995,
+                "wikidata": "Q659609",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/d/da/Before_Sunrise_poster.jpg",
+                "note": "Two strangers talk through one night in Vienna, and have to decide whether that is enough.",
+            },
+            {
+                "title": "When Harry Met Sally",
+                "director": "Rob Reiner",
+                "year": 1989,
+                "wikidata": "Q471169",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/1/1c/WhenHarryMetSallyPoster.jpg",
+                "note": "A long argument about whether men and women can be friends, told as a love story.",
+            },
+        ],
         "books": [
             {
                 "slug": "pride-and-prejudice",
@@ -89,6 +109,27 @@ TRACKS = [
             "freedom and tyranny. Read them in order and the later arguments answer the earlier ones."
         ),
         "tags": ["politics", "power", "liberty", "philosophy"],
+        "movies": [
+            {
+                "title": "12 Angry Men",
+                "director": "Sidney Lumet",
+                "year": 1957,
+                "wikidata": "Q2345",
+                "poster": (
+                    "https://commons.wikimedia.org/wiki/Special:FilePath/"
+                    "12%20Angry%20Men%20%281957%20film%20poster%29.jpg?width=500"
+                ),
+                "note": "One juror holds out, and a locked room becomes a lesson in doubt, pressure and justice.",
+            },
+            {
+                "title": "All the President's Men",
+                "director": "Alan J. Pakula",
+                "year": 1976,
+                "wikidata": "Q466781",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/9/92/All_the_president%27s_men.jpg",
+                "note": "Two reporters follow a break-in until the trail reaches the White House.",
+            },
+        ],
         "books": [
             {
                 "slug": "animal-farm",
@@ -155,6 +196,26 @@ TRACKS = [
             "retell the myths from the side of the people Homer left in the background."
         ),
         "tags": ["greek mythology", "myth", "classics", "greece"],
+        "movies": [
+            {
+                "title": "Jason and the Argonauts",
+                "director": "Don Chaffey",
+                "year": 1963,
+                "wikidata": "Q785555",
+                "poster": (
+                    "https://commons.wikimedia.org/wiki/Special:FilePath/Jason%20and%20the%20argounauts.jpg?width=500"
+                ),
+                "note": "The quest for the Golden Fleece, with the gods taking sides and Ray Harryhausen's monsters.",
+            },
+            {
+                "title": "Clash of the Titans",
+                "director": "Desmond Davis",
+                "year": 1981,
+                "wikidata": "Q1049545",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/d/d2/Clash_of_the_titansposter.jpg",
+                "note": "Perseus against the gods' games, from the Gorgon to the Kraken.",
+            },
+        ],
         "books": [
             {
                 "slug": "mythos",
@@ -223,6 +284,27 @@ TRACKS = [
             "think. The last one is long and playful, about minds, music and machines."
         ),
         "tags": ["maths", "mathematics", "science"],
+        "movies": [
+            {
+                "title": "A Beautiful Mind",
+                "director": "Ron Howard",
+                "year": 2001,
+                "wikidata": "Q164103",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/b/b8/A_Beautiful_Mind_Poster.jpg",
+                "note": "John Nash's mathematics, and the illness that made other people doubt what he saw.",
+            },
+            {
+                "title": "Hidden Figures",
+                "director": "Theodore Melfi",
+                "year": 2016,
+                "wikidata": "Q23755544",
+                "poster": (
+                    "https://commons.wikimedia.org/wiki/Special:FilePath/"
+                    "Katherine%20Johnson%20at%20NASA%2C%20in%201966.jpg?width=500"
+                ),
+                "note": "The women whose calculations helped put astronauts into orbit.",
+            },
+        ],
         "books": [
             {
                 "slug": "flatland",
@@ -289,6 +371,24 @@ TRACKS = [
             "pollution, evolution, genes, and the hidden life of fungi."
         ),
         "tags": ["biology", "science", "nature", "evolution"],
+        "movies": [
+            {
+                "title": "Gattaca",
+                "director": "Andrew Niccol",
+                "year": 1997,
+                "wikidata": "Q491800",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/d/de/Gattaca_poster.jpg",
+                "note": "A future where genes decide your place, and one man borrows another identity to leave Earth.",
+            },
+            {
+                "title": "Jurassic Park",
+                "director": "Steven Spielberg",
+                "year": 1993,
+                "wikidata": "Q167726",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/e/e7/Jurassic_Park_poster.jpg",
+                "note": "Cloned dinosaurs, and the old warning that life finds a way around a plan.",
+            },
+        ],
         "books": [
             {
                 "slug": "the-immortal-life-of-henrietta-lacks",
@@ -355,6 +455,26 @@ TRACKS = [
             "the self, knowledge and justice, ending with Nietzsche's attack on easy morals."
         ),
         "tags": ["philosophy", "ethics", "big ideas"],
+        "movies": [
+            {
+                "title": "The Seventh Seal",
+                "director": "Ingmar Bergman",
+                "year": 1957,
+                "wikidata": "Q217189",
+                "poster": (
+                    "https://commons.wikimedia.org/wiki/Special:FilePath/Sjunde%20inseglet%201957.jpg?width=500"
+                ),
+                "note": "A knight plays chess with Death and asks whether anyone is listening.",
+            },
+            {
+                "title": "The Matrix",
+                "director": "Lana Wachowski, Lilly Wachowski",
+                "year": 1999,
+                "wikidata": "Q83495",
+                "poster": "https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png",
+                "note": "A hacker is offered the truth about the world, and has to choose which life is real.",
+            },
+        ],
         "books": [
             {
                 "slug": "sophies-world",
@@ -470,6 +590,29 @@ def _ensure_work(spec: dict) -> Work:
     return work
 
 
+def _ensure_movie(spec: dict) -> Movie:
+    movie = movie_create(
+        title=spec["title"],
+        director=spec.get("director") or "",
+        year=spec.get("year"),
+        wikidata=spec.get("wikidata"),
+        poster_source=spec.get("poster") or "",
+    )
+    changed = []
+    if spec.get("director") and movie.director != spec["director"]:
+        movie.director = spec["director"]
+        changed.append("director")
+    if spec.get("year") and movie.year != spec["year"]:
+        movie.year = spec["year"]
+        changed.append("year")
+    if spec.get("poster") and not movie.poster and movie.poster_source != spec["poster"]:
+        movie.poster_source = spec["poster"]
+        changed.append("poster_source")
+    if changed:
+        movie.save()
+    return movie
+
+
 def _store_track(spec: dict, position: int) -> Track:
     track, _created = Track.objects.get_or_create(
         slug=spec["slug"],
@@ -491,21 +634,33 @@ def _store_track(spec: dict, position: int) -> Track:
     track.save()
     track.stops.all().delete()
     stops = []
-    for index, book in enumerate(spec["books"], start=1):
+    position_on_track = 1
+    for book in spec["books"]:
         stops.append(
             TrackStop(
                 track=track,
                 work=_ensure_work(book),
-                position=index,
+                position=position_on_track,
                 note=book["note"],
             )
         )
+        position_on_track += 1
+    for movie in spec.get("movies") or []:
+        stops.append(
+            TrackStop(
+                track=track,
+                movie=_ensure_movie(movie),
+                position=position_on_track,
+                note=movie["note"],
+            )
+        )
+        position_on_track += 1
     TrackStop.objects.bulk_create(stops)
     return track
 
 
 class Command(BaseCommand):
-    help = "Add public tracks on dating, politics, Greek mythology, maths, biology and philosophy."
+    help = "Add mixed public tracks on dating, politics, Greek mythology, maths, biology and philosophy."
 
     def add_arguments(self, parser):
         parser.add_argument(

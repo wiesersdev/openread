@@ -7,8 +7,8 @@
 
     <header class="text-center mt-5">
       <p class="track-page-kicker mb-2">
-        {% if track.owner_id %}Your reading track{% else %}Reading track{% endif %}
-        · {{ total }} book{{ total|pluralize }}{% if span %} · {{ span }}{% endif %}
+        {% if track.owner_id %}Your track{% elif movie_count and not book_count %}Movie track{% elif book_count and not movie_count %}Reading track{% else %}Track{% endif %}
+        · {% if movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}{% if span %} · {{ span }}{% endif %}
         {% if track.is_retired %} · retired{% endif %}
       </p>
       <h1 class="track-page-title mb-3">{{ track.title }}</h1>
@@ -79,8 +79,14 @@
           <p class="track-page-kicker">This track is retired. It can no longer be started.</p>
         {% else %}
           <p class="small track-page-kicker mb-3 mx-auto" style="max-width: 30rem;">
-            Read its books in order. The first goes on Want to read, and the next one when you finish it.
-            {% if finished_count %} You've finished {{ finished_count }} of its {{ total }} books already, and they count.{% endif %}
+            {% if movie_count and book_count %}
+              Go through it in order. The first goes on Want, and the next one when you finish it.
+            {% elif movie_count %}
+              Watch its movies in order. The first goes on Want to watch, and the next one when you finish it.
+            {% else %}
+              Read its books in order. The first goes on Want to read, and the next one when you finish it.
+            {% endif %}
+            {% if finished_count %} You've finished {{ finished_count }} of its {{ total }} already, and they count.{% endif %}
           </p>
           <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
             {% if request.user.is_authenticated %}
@@ -103,7 +109,7 @@
     </header>
 
     {% if stops %}
-      <section class="mt-5" aria-label="The books, in order">
+      <section class="mt-5" aria-label="The stops, in order">
         <div id="track-path" class="track-path{% if has_notes %} has-notes{% endif %}{% if follow and follow.state == 'following' %} has-skip{% endif %}">
           <ol class="track-path-stops">
             {% for stop in stops %}
@@ -112,12 +118,12 @@
                   <a class="track-stop-cover" href="{{ stop.url }}" tabindex="-1">{% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors %}</a>
                 </div>
                 <div class="track-stop-copy">
-                  <div class="track-stop-number">{{ forloop.counter }}{% if stop.window %} · {{ stop.window }}{% endif %}{% if stop.up_next %} <span class="badge rounded-pill track-tag">Up next</span>{% endif %}</div>
+                  <div class="track-stop-number">{{ forloop.counter }}{% if stop.kind == "movie" %} · Film{% endif %}{% if stop.window %} · {{ stop.window }}{% endif %}{% if stop.up_next %} <span class="badge rounded-pill track-tag">Up next</span>{% endif %}</div>
                   <a class="track-stop-title" href="{{ stop.url }}">{{ stop.title }}</a>
                   <div class="track-stop-byline">{{ stop.authors }}{% if stop.year %} · {{ stop.year }}{% endif %}</div>
                   {% if stop.note %}<p class="track-stop-note">{{ stop.note }}</p>{% endif %}
                   {% if follow and follow.state == "following" and not stop.finished %}
-                    <form method="post" action="{% url 'tracks:skip' track.slug stop.slug %}">
+                    <form method="post" action="{% if stop.kind == 'movie' %}{% url 'tracks:skip_movie' track.slug stop.slug %}{% else %}{% url 'tracks:skip' track.slug stop.slug %}{% endif %}">
                       {% csrf_token %}
                       <input type="hidden" name="reason" value="{% if stop.skipped %}{% else %}know-it{% endif %}">
                       <button class="btn-text track-skip" type="submit">{% if stop.skipped %}Undo skip{% else %}Skip on this track{% endif %}</button>
@@ -132,7 +138,7 @@
         </div>
       </section>
     {% else %}
-      <p class="text-center mt-5 track-page-kicker">This track has no books yet.</p>
+      <p class="text-center mt-5 track-page-kicker">This track has nothing on it yet.</p>
     {% endif %}
   </div>
 {% endblock %}

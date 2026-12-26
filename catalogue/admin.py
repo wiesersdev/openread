@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from catalogue.models import Author, AuthorName, Edition, Expression, Work, WorkAuthor
+from catalogue.models import Author, AuthorName, Edition, Expression, Movie, Work, WorkAuthor
 
 
 class AuthorNameInline(admin.TabularInline):
@@ -47,3 +47,9 @@ class ExpressionAdmin(admin.ModelAdmin):
     search_fields = ("title",)
     autocomplete_fields = ("work",)
     inlines = [EditionInline]
+
+
+@admin.register(Movie)
+class MovieAdmin(admin.ModelAdmin):
+    list_display = ("title", "director", "year", "slug", "wikidata")
+    search_fields = ("title", "director", "slug", "wikidata")

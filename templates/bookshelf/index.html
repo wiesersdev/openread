@@ -5,15 +5,15 @@
   <div class="container py-5">
     <header class="text-center mx-auto mb-4" style="max-width: 36rem;">
       <h1 class="fs-2xl fw-bold mb-2">Shelf</h1>
-      <p class="fg-2 mb-0">What you're reading, what you want next, and the tracks you keep.</p>
+      <p class="fg-2 mb-0">What you're reading and watching, what you want next, and the tracks you keep.</p>
     </header>
     {% partialdef bookshelf-body inline %}
     <div id="bookshelf-body" hx-sync="this:replace">
-      <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
-        {% for key, label, count in pills %}
+      <div class="d-flex flex-wrap justify-content-center gap-2 {% if kind_pills %}mb-3{% else %}mb-5{% endif %}">
+        {% for key, label, count, href in pills %}
           <a class="btn-sm rounded-pill {% if shelf == key %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
-             href="?shelf={{ key }}"
-             hx-get="{% url 'bookshelf:index' %}?shelf={{ key }}"
+             href="{{ href }}"
+             hx-get="{% url 'bookshelf:index' %}{{ href }}"
              hx-target="#bookshelf-body" hx-swap="outerHTML" hx-push-url="true">
             {% if key == "reading" %}{% include "includes/icon.html" with name="eyeglasses" %}
             {% elif key == "want" and shelf == key %}{% include "includes/icon.html" with name="bookmark-fill" %}
@@ -30,61 +30,69 @@
           </a>
         {% endfor %}
       </div>
+      {% if kind_pills %}
+        <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
+          {% for key, label, count, href in kind_pills %}
+            <a class="btn-sm rounded-pill {% if kind == key %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
+               href="{{ href }}"
+               hx-get="{% url 'bookshelf:index' %}{{ href }}"
+               hx-target="#bookshelf-body" hx-swap="outerHTML" hx-push-url="true">
+              {% if key == "books" and kind == key %}{% include "includes/icon.html" with name="book-fill" %}
+              {% elif key == "books" %}{% include "includes/icon.html" with name="book" %}
+              {% elif key == "movies" %}{% include "includes/icon.html" with name="film" %}
+              {% endif %}
+              {{ label }}
+              <span class="badge rounded-pill {% if kind == key %}text-bg-light{% else %}theme-secondary{% endif %}">{{ count }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
 
       <div id="shelf-results">
       {% if shelf == "reading" %}
-        {% include "bookshelf/_books.html" with cards=reading_now empty="Nothing in progress. Open a book from Discover and mark it as reading." %}
+        {% include "bookshelf/_books.html" with cards=reading_now empty=empty section="shelf-reading" %}
       {% elif shelf == "want" %}
-        {% if up_next %}
-          <h2 class="h5 text-center">Up next on your tracks</h2>
-          {% include "bookshelf/_books.html" with cards=up_next empty="" %}
-        {% endif %}
-        {% if picks %}
-          <h2 class="h5 text-center {% if up_next %}mt-4{% endif %}">Your picks</h2>
-          {% include "bookshelf/_books.html" with cards=picks empty="" %}
-        {% endif %}
-        {% if not up_next and not picks %}
-          <p class="text-center fg-2">No books waiting. <a href="{% url 'discover' %}">Find one</a>.</p>
+        {% if want %}
+          <div class="row g-3">
+            {% for row in want %}
+              {% if row.up_next %}
+                {% if row.card.kind == "movie" %}
+                  {% include "includes/movie_card.html" with card=row.card compact=True badge="Up next" %}
+                {% else %}
+                  {% include "includes/book_card.html" with card=row.card compact=True badge="Up next" %}
+                {% endif %}
+              {% elif row.card.kind == "movie" %}
+                {% include "includes/movie_card.html" with card=row.card compact=True %}
+              {% else %}
+                {% include "includes/book_card.html" with card=row.card compact=True %}
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-center fg-2">{{ empty }} <a href="{% url 'discover' %}">{% if kind == "books" %}Find a book{% elif kind == "movies" %}Find a movie{% else %}Find a book or a movie{% endif %}</a>.</p>
         {% endif %}
       {% elif shelf == "finished" %}
-        {% include "bookshelf/_books.html" with cards=finished empty="You haven't finished a book here yet." %}
+        {% include "bookshelf/_books.html" with cards=finished empty=empty section="shelf-finished" %}
       {% elif shelf == "stopped" %}
-        {% include "bookshelf/_books.html" with cards=stopped empty="No books you've set aside." %}
+        {% include "bookshelf/_books.html" with cards=stopped empty=empty section="shelf-stopped" %}
       {% elif shelf == "owned" %}
-        {% include "bookshelf/_books.html" with cards=owned empty="You haven't marked a copy as yours." %}
+        {% include "bookshelf/_books.html" with cards=owned empty="You haven't marked a copy as yours." section="shelf-owned" %}
       {% else %}
-        {% if following %}
-          <h2 class="h5 text-center">Following</h2>
-          {% include "bookshelf/_tracks.html" with rows=following %}
-        {% endif %}
-        {% if saved %}
-          <h2 class="h5 text-center {% if following %}mt-4{% endif %}">Saved for later</h2>
-          {% include "bookshelf/_tracks.html" with rows=saved %}
-        {% endif %}
-        {% if completed %}
-          <h2 class="h5 text-center mt-4">Completed</h2>
-          {% include "bookshelf/_tracks.html" with rows=completed %}
-        {% endif %}
-        {% if own_tracks %}
-          <h2 class="h5 text-center mt-4">Made by you</h2>
-          <div class="row g-4 justify-content-center">
-            {% for track in own_tracks %}
-              <div class="md:col-6 lg:col-4">{% track_card track %}</div>
+        {% if shelf_tracks %}
+          <div class="row g-4">
+            {% for row in shelf_tracks %}
+              <div class="md:col-6 lg:col-4">{% track_card row.track status=row.status progress=row.progress %}</div>
             {% endfor %}
           </div>
         {% endif %}
-        {% if not following and not saved and not completed and not own_tracks %}
+        {% if not shelf_tracks %}
           <p class="text-center fg-2">You aren't keeping a track yet. <a href="{% url 'discover' %}?view=tracks">Find one</a>, or <form class="d-inline" method="post" action="{% url 'tracks:create' %}">{% csrf_token %}<button class="btn-text p-0" type="submit">create your own</button></form>.</p>
-        {% else %}
-          <p class="text-center mt-4 mb-0">
-            <form class="d-inline" method="post" action="{% url 'tracks:create' %}">{% csrf_token %}<button class="btn-subtle theme-primary btn-sm" type="submit">Create a track</button></form>
-          </p>
         {% endif %}
       {% endif %}
       </div>
     </div>
     {% endpartialdef %}
     <template id="placeholder-shelf-books">{% include "includes/shelf_book_placeholders.html" with full=1 %}</template>
-    <template id="placeholder-shelf-tracks">{% include "includes/track_placeholders.html" with full=1 headed=1 %}</template>
+    <template id="placeholder-shelf-tracks">{% include "includes/track_placeholders.html" with full=1 %}</template>
   </div>
 {% endblock %}

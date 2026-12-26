@@ -12,4 +12,5 @@ urlpatterns = [
     path("<slug:slug>/delete/", views.delete, name="delete"),
     path("<slug:slug>/follow/", views.follow, name="follow"),
     path("<slug:slug>/skip/<slug:work_slug>/", views.skip, name="skip"),
+    path("<slug:slug>/skip-movie/<slug:movie_slug>/", views.skip_movie, name="skip_movie"),
 ]

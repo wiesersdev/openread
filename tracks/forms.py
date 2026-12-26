@@ -60,7 +60,7 @@ class TrackForm(forms.Form):
             if slug and slug not in slugs:
                 slugs.append(slug)
         if len(slugs) > 100:
-            raise forms.ValidationError("A track can hold at most 100 books.")
+            raise forms.ValidationError("A track can hold at most 100 items.")
         return slugs
 
 

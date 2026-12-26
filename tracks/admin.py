@@ -6,7 +6,7 @@ from tracks.models import Track, TrackFollow, TrackStop
 class TrackStopInline(admin.TabularInline):
     model = TrackStop
     extra = 0
-    autocomplete_fields = ("work",)
+    autocomplete_fields = ("work", "movie")
 
 
 @admin.register(Track)

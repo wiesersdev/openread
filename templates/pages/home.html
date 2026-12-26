@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load openread %}
-{% block title %}Explore a topic, track your reading · OpenRead{% endblock %}
+{% block title %}Explore a topic, track what you read and watch · OpenRead{% endblock %}
 {% block content %}
   <section class="bg-body text-center py-12" aria-label="Introduction">
     <div class="container">
-      <h1 class="fs-4xl fw-bold lg:col-9 mx-auto mb-4">Explore a topic.<br>Track what you read.</h1>
+      <h1 class="fs-4xl fw-bold lg:col-9 mx-auto mb-4">Explore a topic.<br>Track what you read and watch.</h1>
       <div class="lg:col-8 mx-auto">
-        <p class="fs-lg fg-2 mb-4">Follow a reading track through a subject, one book after another. Mark each book Want to read, Reading now, or Finished.</p>
+        <p class="fs-lg fg-2 mb-4">Follow a track through a subject, books and movies in order. Mark each one Want, in progress, or Finished.</p>
         <div class="d-grid gap-2 sm:d-flex justify-content-center mb-3">
           <a class="btn-solid btn-styled theme-primary btn-lg px-4" href="{% url 'discover' %}">Discover</a>
           <a class="btn-outline theme-secondary btn-lg px-4" href="{% url 'bookshelf:index' %}">Your shelf</a>
@@ -18,8 +18,8 @@
 
   <section class="bg-1 py-12" aria-label="Reading tracks">
     <div class="container text-center">
-      <h2 class="h3">Reading tracks</h2>
-      <p class="fg-2">Start here. Each track is one subject, a handful of books, in order.</p>
+      <h2 class="h3">Tracks</h2>
+      <p class="fg-2">Start here. Each track is one subject, a handful of books and movies, in order.</p>
       <p><a href="{% url 'discover' %}?view=tracks">All {{ track_count }} tracks</a></p>
       {% if tags %}
         <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
@@ -41,22 +41,22 @@
   <section class="bg-body py-12 text-center" aria-label="How it works">
     <div class="container">
       <h2 class="h3">What to do</h2>
-      <p class="fg-2 mb-5">Two jobs. Explore a topic, then keep track of the reading.</p>
+      <p class="fg-2 mb-5">Two jobs. Explore a topic, then keep track of what you take in.</p>
       <div class="row g-4">
         <div class="md:col-4">
           <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-1 fw-bold" style="width: 3rem; height: 3rem;">1</div>
           <h3 class="h5 mt-3">Explore a track</h3>
-          <p class="fg-2 mb-0">Pick a subject you want to know more about. A track is a short list of books, already in the order to read them.</p>
+          <p class="fg-2 mb-0">Pick a subject you want to know more about. A track is a short list of books and movies, already in order.</p>
         </div>
         <div class="md:col-4">
           <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-1 fw-bold" style="width: 3rem; height: 3rem;">2</div>
-          <h3 class="h5 mt-3">Read them in order</h3>
-          <p class="fg-2 mb-0">Start at the first book and follow the line. Each one prepares you for the next.</p>
+          <h3 class="h5 mt-3">Go through them in order</h3>
+          <p class="fg-2 mb-0">Start at the first stop and follow the line. Each one prepares you for the next.</p>
         </div>
         <div class="md:col-4">
           <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-1 fw-bold" style="width: 3rem; height: 3rem;">3</div>
           <h3 class="h5 mt-3">Mark your place</h3>
-          <p class="fg-2 mb-0">On every book, choose Want to read, Reading now, or Finished. Your shelf keeps the three apart.</p>
+          <p class="fg-2 mb-0">On every book or movie, mark Want, in progress, or Finished. Your shelf keeps them apart.</p>
         </div>
       </div>
     </div>
@@ -65,27 +65,27 @@
   <section class="bg-1 py-12" aria-label="Your reading">
     <div class="container">
       <div class="text-center">
-        <h2 class="h3">Track your reading</h2>
-        <p class="fg-2">Every book is one of three. The shelf is where you see them.</p>
+        <h2 class="h3">Track your shelf</h2>
+        <p class="fg-2">Every book and movie is one of three. The shelf is where you see them.</p>
         <p><a href="{% url 'bookshelf:index' %}">Open your shelf</a></p>
       </div>
       <div class="row g-3">
         <div class="md:col-4">
           <a class="d-block h-100 p-4 bg-body border text-decoration-none rounded-3" href="{% url 'bookshelf:index' %}">
-            <h3 class="h5">Want to read</h3>
-            <p class="fg-2 mb-0">Books you mean to get to, including the next one on a track you follow.</p>
+            <h3 class="h5">Want</h3>
+            <p class="fg-2 mb-0">Books and movies you mean to get to, including the next one on a track you follow.</p>
           </a>
         </div>
         <div class="md:col-4">
           <a class="d-block h-100 p-4 bg-body border text-decoration-none rounded-3" href="{% url 'bookshelf:index' %}">
-            <h3 class="h5">Reading now</h3>
-            <p class="fg-2 mb-0">The book you have open. One status, so you always know what you're in.</p>
+            <h3 class="h5">In progress</h3>
+            <p class="fg-2 mb-0">The book you have open, or the movie you're watching. One place, so you always know what you're in.</p>
           </a>
         </div>
         <div class="md:col-4">
           <a class="d-block h-100 p-4 bg-body border text-decoration-none rounded-3" href="{% url 'bookshelf:index' %}">
             <h3 class="h5">Finished</h3>
-            <p class="fg-2 mb-0">Books you've read to the end. Finishing one moves you along the track.</p>
+            <p class="fg-2 mb-0">Books you've read and movies you've watched. Finishing one moves you along the track.</p>
           </a>
         </div>
       </div>
@@ -116,7 +116,7 @@
   <section class="bg-1 text-center py-12" aria-label="Make a track">
     <div class="container">
       <h2 class="h3">Know a subject well?</h2>
-      <p class="fs-lg fg-2 lg:col-6 mx-auto mb-4">Put the books that taught you the most in order. That track is how someone else starts the same subject.</p>
+      <p class="fs-lg fg-2 lg:col-6 mx-auto mb-4">Put the books and movies that taught you the most in order. That track is how someone else starts the same subject.</p>
       <div class="d-grid gap-2 sm:d-flex justify-content-center">
         <a class="btn-solid btn-styled theme-primary btn-lg px-4" href="{% url 'discover' %}">Explore tracks</a>
         <a class="btn-outline theme-secondary btn-lg px-4" href="{% url 'account_signup' %}">Create a track</a>

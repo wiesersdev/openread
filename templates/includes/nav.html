@@ -25,7 +25,7 @@
           {% include "includes/search_scope.html" %}
         </div>
         <input class="form-control" id="q" type="search" name="q" value="{{ nav_query }}"
-               placeholder="{% if nav_scope %}Search in {{ nav_scope }}{% else %}A subject, a book or an author{% endif %}"
+               placeholder="{% if nav_scope %}Search in {{ nav_scope }}{% else %}A subject, a book, a movie or an author{% endif %}"
                autocomplete="off" aria-autocomplete="list" aria-controls="search-topics" aria-expanded="false"
                {% if on_discover %}hx-get="{% url 'discover' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#results" hx-push-url="true" hx-include="closest form"{% endif %}>
         <kbd class="site-search-key" hidden></kbd>

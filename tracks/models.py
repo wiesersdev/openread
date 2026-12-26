@@ -48,11 +48,12 @@ class Track(TimeStampedModel):
 
 
 class TrackStop(models.Model):
-    """One work on a track, in reading order."""
+    """One book or movie on a track, in order."""
 
     track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="stops")
     position = models.PositiveIntegerField()
-    work = models.ForeignKey("catalogue.Work", on_delete=models.CASCADE, related_name="stops")
+    work = models.ForeignKey("catalogue.Work", on_delete=models.CASCADE, related_name="stops", null=True, blank=True)
+    movie = models.ForeignKey("catalogue.Movie", on_delete=models.CASCADE, related_name="stops", null=True, blank=True)
     canon_window = models.CharField(max_length=200, blank=True)
     note = models.TextField(blank=True)
 
@@ -61,8 +62,27 @@ class TrackStop(models.Model):
         ordering = ["position"]
         constraints = [
             models.UniqueConstraint(fields=["track", "position"], name="track_stop_position"),
-            models.UniqueConstraint(fields=["track", "work"], name="track_stop_work_once"),
+            models.UniqueConstraint(
+                fields=["track", "work"],
+                condition=models.Q(work__isnull=False),
+                name="track_stop_work_once",
+            ),
+            models.UniqueConstraint(
+                fields=["track", "movie"],
+                condition=models.Q(movie__isnull=False),
+                name="track_stop_movie_once",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(work__isnull=False, movie__isnull=True) | models.Q(work__isnull=True, movie__isnull=False)
+                ),
+                name="track_stop_book_or_movie",
+            ),
         ]
+
+    @property
+    def is_movie(self) -> bool:
+        return self.movie_id is not None
 
 
 class TrackTranslation(TimeStampedModel):
@@ -85,7 +105,12 @@ class TrackStopTranslation(TimeStampedModel):
     """A stop's note in a language other than English. Keyed by work, so reordering keeps it."""
 
     track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="stop_translations")
-    work = models.ForeignKey("catalogue.Work", on_delete=models.CASCADE, related_name="stop_translations")
+    work = models.ForeignKey(
+        "catalogue.Work", on_delete=models.CASCADE, related_name="stop_translations", null=True, blank=True
+    )
+    movie = models.ForeignKey(
+        "catalogue.Movie", on_delete=models.CASCADE, related_name="stop_translations", null=True, blank=True
+    )
     language = models.CharField(max_length=20)
     note = models.TextField()
 
@@ -94,7 +119,19 @@ class TrackStopTranslation(TimeStampedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["track", "work", "language"],
+                condition=models.Q(work__isnull=False),
                 name="track_stop_translation_once",
+            ),
+            models.UniqueConstraint(
+                fields=["track", "movie", "language"],
+                condition=models.Q(movie__isnull=False),
+                name="track_stop_movie_translation_once",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(work__isnull=False, movie__isnull=True) | models.Q(work__isnull=True, movie__isnull=False)
+                ),
+                name="track_stop_translation_book_or_movie",
             ),
         ]
 
@@ -136,14 +173,30 @@ class TrackSkip(models.Model):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="track_skips")
     track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="skips")
-    work = models.ForeignKey("catalogue.Work", on_delete=models.CASCADE, related_name="skips")
+    work = models.ForeignKey("catalogue.Work", on_delete=models.CASCADE, related_name="skips", null=True, blank=True)
+    movie = models.ForeignKey("catalogue.Movie", on_delete=models.CASCADE, related_name="skips", null=True, blank=True)
     reason = models.CharField(max_length=20, choices=Reason.choices, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "track_skips"
         constraints = [
-            models.UniqueConstraint(fields=["user", "track", "work"], name="track_skip_once"),
+            models.UniqueConstraint(
+                fields=["user", "track", "work"],
+                condition=models.Q(work__isnull=False),
+                name="track_skip_once",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "track", "movie"],
+                condition=models.Q(movie__isnull=False),
+                name="track_skip_movie_once",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(work__isnull=False, movie__isnull=True) | models.Q(work__isnull=True, movie__isnull=False)
+                ),
+                name="track_skip_book_or_movie",
+            ),
             models.CheckConstraint(
                 condition=models.Q(reason="") | models.Q(reason__in=["know-it", "no-copy", "not-useful"]),
                 name="track_skip_reason_known",

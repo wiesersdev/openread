@@ -1,6 +1,6 @@
 from django.db import transaction
 
-from catalogue.models import Author, Expression, Work, WorkAuthor
+from catalogue.models import Author, Expression, Movie, Work, WorkAuthor
 from common.slugs import unique_slug
 
 
@@ -59,3 +59,29 @@ def expression_add(*, work: Work, language: str, title: str, year: int | None = 
         defaults={"title": title.strip(), "is_original": False, "year": year},
     )
     return expression
+
+
+@transaction.atomic
+def movie_create(
+    *,
+    title: str,
+    director: str = "",
+    year: int | None = None,
+    overview: str = "",
+    wikidata: str | None = None,
+    poster_source: str = "",
+) -> Movie:
+    """Add a film, or return the one already stored for this Wikidata item."""
+    if wikidata:
+        found = Movie.objects.filter(wikidata=wikidata).first()
+        if found is not None:
+            return found
+    return Movie.objects.create(
+        slug=unique_slug(Movie, title, max_length=200),
+        title=title.strip(),
+        director=director.strip(),
+        year=year,
+        overview=overview.strip(),
+        wikidata=wikidata or None,
+        poster_source=poster_source,
+    )

@@ -356,6 +356,23 @@ body:has(> .site-top) #flash {
   display: none;
 }
 
+.shelf-cover-badge {
+  position: absolute;
+  z-index: 2;
+  left: 0.35rem;
+  bottom: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--bs-bg-body);
+  color: var(--bs-fg-body);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  box-shadow: 0 0 0 1px var(--bs-border-color);
+}
+
 /* A book with no picture (or one that failed) is a white title page with a dark spine. */
 .cover-fallback {
   display: none;
