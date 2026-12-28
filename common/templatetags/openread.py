@@ -33,6 +33,17 @@ def language(code: str) -> str:
 
 
 @register.filter
+def first_paragraph(text: str) -> str:
+    return (text or "").split("\n\n", 1)[0].strip()
+
+
+@register.filter
+def after_first_paragraph(text: str) -> str:
+    parts = (text or "").split("\n\n", 1)
+    return parts[1].strip() if len(parts) > 1 else ""
+
+
+@register.filter
 def surname(authors: str) -> str:
     """The last word of the first author: "Jane Austen, ..." becomes "Austen"."""
     first = (authors or "").split(",", 1)[0].strip()

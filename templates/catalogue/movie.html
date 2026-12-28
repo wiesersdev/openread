@@ -17,7 +17,20 @@
         {% include "includes/movie_status.html" %}
       </div>
       {% if movie.overview %}
-        <p class="mt-4 mx-auto fg-2" style="max-width: 36rem;">{{ movie.overview }}</p>
+        {% with lead=movie.overview|first_paragraph rest=movie.overview|after_first_paragraph %}
+          {% if rest or lead|length > 220 %}
+            <details class="movie-overview mt-4 mx-auto">
+              <summary>
+                <span class="movie-overview-lead fg-2">{{ lead }}</span>
+                {% if rest %}<div class="movie-overview-rest fg-2">{{ rest|linebreaks }}</div>{% endif %}
+                <span class="movie-overview-more">Read more</span>
+                <span class="movie-overview-less">Read less</span>
+              </summary>
+            </details>
+          {% else %}
+            <p class="movie-overview mt-4 mx-auto fg-2">{{ lead }}</p>
+          {% endif %}
+        {% endwith %}
       {% endif %}
     </header>
 
