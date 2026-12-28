@@ -1,4 +1,4 @@
-import { Dialog } from "../vendor/bootstrap.bundle.min.js";
+import { Dialog, Menu } from "../vendor/bootstrap.bundle.min.js";
 
 const spinner =
   '<div class="d-flex justify-content-center py-5"><span class="spinner-border" role="status"><span class="visually-hidden">Loading the book</span></span></div>';
@@ -11,11 +11,20 @@ const showDialogFailure = () => {
   Dialog.getOrCreateInstance(dialog).show();
 };
 
+const closeOpenMenus = () => {
+  document.querySelectorAll('[data-bs-toggle="menu"][aria-expanded="true"]').forEach((toggle) => {
+    Menu.getInstance(toggle)?.hide();
+  });
+};
+
 const openBook = (link) => {
   const dialog = document.getElementById("book-dialog");
   const body = document.getElementById("book-dialog-body");
   const title = document.getElementById("book-dialog-title");
   if (!dialog || !body) return;
+  // This click never bubbles, so Bootstrap would otherwise leave an open
+  // theme or account menu sitting behind the dialog.
+  closeOpenMenus();
   if (title) title.textContent = "Book";
   body.innerHTML = spinner;
   Dialog.getOrCreateInstance(dialog).show();

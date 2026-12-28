@@ -372,6 +372,11 @@ def test_bootstrap_loads_from_the_app(client):
     root = Path(__file__).resolve().parents[1] / "static" / "js"
     assert 'import "../vendor/bootstrap.bundle.min.js"' in (root / "messages.js").read_text()
     assert 'from "../vendor/bootstrap.bundle.min.js"' in (root / "book-dialog.js").read_text()
+    assert 'id="book-dialog"' in page
+    assert "dialog-instant" in page
+    css = (Path(__file__).resolve().parents[1] / "static" / "css" / "openread.css").read_text()
+    assert "--bs-menu-transition-duration: 0s" in css
+    assert "--bs-dialog-transition-duration: 0s" in css
 
 
 def test_mobile_navigation_uses_a_bottom_tab_bar(client):

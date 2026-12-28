@@ -18,6 +18,24 @@
   --site-top: 3.5rem;
 }
 
+/* Menus and dialogs should appear on click. Bootstrap's fade starts at
+   opacity 0, so a 150–300ms transition reads as a delayed, sticky popup. */
+.menu {
+  --bs-menu-transition-duration: 0s;
+}
+
+.dialog {
+  --bs-dialog-transition-duration: 0s;
+}
+
+.popover {
+  --bs-popover-transition-duration: 0s;
+}
+
+.tooltip {
+  --bs-tooltip-transition-duration: 0s;
+}
+
 .navbar {
   --bs-navbar-min-height: 0;
   --bs-navbar-brand-padding-y: 0;
