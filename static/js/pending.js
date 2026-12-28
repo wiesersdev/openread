@@ -33,8 +33,12 @@ const activatePill = (link) => {
   if (!row) return;
   row.querySelectorAll(":scope > a").forEach((pill) => {
     const on = pill === link;
-    if (pill.classList.contains("chip")) {
+    if (pill.classList.contains("chip") || pill.classList.contains("shelf-tab")) {
       pill.classList.toggle("is-active", on);
+      if (pill.classList.contains("shelf-tab")) {
+        if (on) pill.setAttribute("aria-current", "page");
+        else pill.removeAttribute("aria-current");
+      }
       return;
     }
     pill.classList.toggle("btn-solid", on);
@@ -53,11 +57,11 @@ const activatePill = (link) => {
 const showShelf = (elt) => {
   const url = elt.getAttribute("hx-get") || "";
   const shelf = new URLSearchParams(url.split("?")[1] || "").get("shelf");
-  const badge = elt.matches("a") ? elt.querySelector(".badge") : null;
+  const count = elt.matches("a") ? elt.querySelector(".shelf-tab-count") : null;
   paint(
     "shelf-results",
     shelf === "tracks" ? "placeholder-shelf-tracks" : "placeholder-shelf-books",
-    shownCount(badge),
+    elt.matches("a") ? (shownCount(count) ?? 0) : null,
   );
   if (elt.matches("a")) activatePill(elt);
 };

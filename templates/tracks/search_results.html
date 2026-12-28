@@ -2,13 +2,13 @@
   <ul class="list-unstyled mb-0">
     {% for card in books %}
       <li class="d-flex justify-content-between align-items-center gap-2 py-1">
-        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }}</span></span>
+        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }}</span> {% include "includes/media_kind.html" with kind="book" %}</span>
         <button class="btn-subtle theme-primary btn-sm add-book" type="button" data-slug="book:{{ card.slug }}" data-title="{{ card.title }}" data-authors="{{ card.authors }}">Add</button>
       </li>
     {% endfor %}
     {% for card in movies %}
       <li class="d-flex justify-content-between align-items-center gap-2 py-1">
-        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }} · Film</span></span>
+        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }}</span> {% include "includes/media_kind.html" with kind="movie" %}</span>
         <button class="btn-subtle theme-primary btn-sm add-book" type="button" data-slug="movie:{{ card.slug }}" data-title="{{ card.title }}" data-authors="{{ card.authors }}">Add</button>
       </li>
     {% endfor %}

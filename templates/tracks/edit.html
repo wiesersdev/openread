@@ -12,7 +12,7 @@
             <ol id="stop-list" class="list-unstyled">
               {% for card in books %}
                 <li class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom" data-slug="{{ card.slug }}">
-                  <span><strong>{{ card.title }}</strong> <span class="fg-3 small">{{ card.authors }}{% if card.kind == "movie" %} · Film{% endif %}</span></span>
+                  <span><strong>{{ card.title }}</strong> <span class="fg-3 small">{{ card.authors }}</span> {% include "includes/media_kind.html" with kind=card.kind %}</span>
                   <span class="text-nowrap">
                     <button class="btn-subtle theme-secondary btn-sm" type="button" data-move="up">Up</button>
                     <button class="btn-subtle theme-secondary btn-sm" type="button" data-move="down">Down</button>

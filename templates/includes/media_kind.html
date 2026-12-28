@@ -1,0 +1,7 @@
+<span class="media-mark" role="img" aria-label="{% if kind == 'movie' %}Movie{% else %}Book{% endif %}">
+  {% if kind == "movie" %}
+    {% include "includes/icon.html" with name="movie" %}
+  {% else %}
+    {% include "includes/icon.html" with name="book-closed" %}
+  {% endif %}
+</span>

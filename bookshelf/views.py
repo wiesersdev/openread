@@ -32,30 +32,11 @@ WATCH_FOR_SHELF = {
     "stopped": [Watch.Status.STOPPED],
 }
 
-KINDS = (("all", "All"), ("books", "Books"), ("movies", "Movies"))
-MEDIA_SHELVES = {"reading", "want", "finished", "stopped"}
-
 EMPTY = {
-    "reading": {
-        "all": "Nothing in progress. Open a book or a movie from Discover and mark it as started.",
-        "books": "No books in progress. Open a book from Discover and mark it as started.",
-        "movies": "No movies in progress. Open a movie from Discover and mark it as started.",
-    },
-    "want": {
-        "all": "Nothing waiting.",
-        "books": "No books waiting.",
-        "movies": "No movies waiting.",
-    },
-    "finished": {
-        "all": "You haven't finished a book or a movie here yet.",
-        "books": "You haven't finished a book here yet.",
-        "movies": "You haven't finished a movie here yet.",
-    },
-    "stopped": {
-        "all": "Nothing you've set aside.",
-        "books": "No books you've set aside.",
-        "movies": "No movies you've set aside.",
-    },
+    "reading": "Nothing in progress. Open a book or a movie from Discover and mark it as started.",
+    "want": "Nothing waiting.",
+    "finished": "You haven't finished a book or a movie here yet.",
+    "stopped": "Nothing you've set aside.",
 }
 
 
@@ -102,31 +83,6 @@ def _cards_for(user, languages, statuses, shelf: str):
     return [card for _when, card in mixed]
 
 
-def _kind(request) -> str:
-    kind = request.GET.get("kind", "all")
-    return kind if kind in {key for key, _label in KINDS} else "all"
-
-
-def _of_kind(cards, kind: str):
-    if kind == "books":
-        return [card for card in cards if getattr(card, "kind", "book") != "movie"]
-    if kind == "movies":
-        return [card for card in cards if getattr(card, "kind", "book") == "movie"]
-    return list(cards)
-
-
-def _media_counts(cards) -> dict[str, int]:
-    movies = sum(1 for card in cards if getattr(card, "kind", "book") == "movie")
-    return {"all": len(cards), "books": len(cards) - movies, "movies": movies}
-
-
-def _shelf_href(shelf: str, kind: str) -> str:
-    href = f"?shelf={shelf}"
-    if kind != "all" and shelf in MEDIA_SHELVES:
-        href += f"&kind={kind}"
-    return href
-
-
 @login_required
 def index(request):
     """One shelf at a time. A tab swap used to rebuild every shelf, covers included."""
@@ -135,7 +91,6 @@ def index(request):
     shelf = request.GET.get("shelf", "")
     if shelf not in counts:
         shelf = next((key for key, _label in SHELVES if counts[key]), "reading")
-    kind = _kind(request) if shelf in MEDIA_SHELVES else "all"
 
     reading_now = []
     want = []
@@ -143,11 +98,8 @@ def index(request):
     stopped = []
     owned = []
     shelf_tracks = []
-    media_counts = {"all": 0, "books": 0, "movies": 0}
     if shelf == "reading":
         reading_now = _cards_for(request.user, languages, [Reading.Status.READING, Reading.Status.PAUSED], "reading")
-        media_counts = _media_counts(reading_now)
-        reading_now = _of_kind(reading_now, kind)
     elif shelf == "want":
         want = _cards_for(request.user, languages, [Reading.Status.WANT], "want")
         follows = TrackFollow.objects.filter(user=request.user, state=TrackFollow.State.FOLLOWING).select_related(
@@ -169,20 +121,13 @@ def index(request):
             or (card.kind == "movie" and card.movie.id in next_movies)
         ]
         picks = [card for card in want if card not in up_next]
-        media_counts = _media_counts(want)
-        up_next = _of_kind(up_next, kind)
-        picks = _of_kind(picks, kind)
         want = [{"card": card, "up_next": True} for card in up_next] + [
             {"card": card, "up_next": False} for card in picks
         ]
     elif shelf == "finished":
         finished = _cards_for(request.user, languages, [Reading.Status.FINISHED], "finished")
-        media_counts = _media_counts(finished)
-        finished = _of_kind(finished, kind)
     elif shelf == "stopped":
         stopped = _cards_for(request.user, languages, [Reading.Status.STOPPED], "stopped")
-        media_counts = _media_counts(stopped)
-        stopped = _of_kind(stopped, kind)
     elif shelf == "owned":
         owned_ids = list(OwnedWork.objects.filter(user=request.user).values_list("work_id", flat=True))
         owned_works = works_for_cards(languages).filter(id__in=owned_ids)
@@ -228,15 +173,8 @@ def index(request):
         template,
         {
             "shelf": shelf,
-            "kind": kind,
-            "pills": [(key, label, counts[key], _shelf_href(key, kind)) for key, label in SHELVES],
-            "kind_pills": [
-                (key, label, media_counts[key], f"?shelf={shelf}&kind={key}" if key != "all" else f"?shelf={shelf}")
-                for key, label in KINDS
-            ]
-            if shelf in MEDIA_SHELVES and media_counts["all"]
-            else [],
-            "empty": EMPTY.get(shelf, {}).get(kind, ""),
+            "pills": [(key, label, counts[key], f"?shelf={key}") for key, label in SHELVES],
+            "empty": EMPTY.get(shelf, ""),
             "reading_now": reading_now,
             "want": want,
             "finished": finished,

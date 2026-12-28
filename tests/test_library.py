@@ -265,6 +265,7 @@ def test_search_finds_a_title(client, book):
     found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
     assert found.status_code == 200
     assert b"Pride and Prejudice" in found.content
+    assert b'aria-label="Book"' in found.content
     assert b"cover-fallback" in found.content
     assert b"AUSTEN" not in found.content
     assert b"Austen" in found.content
@@ -318,6 +319,8 @@ def test_a_track_page_is_a_shelf_and_a_path(client, book):
     assert "Pride and Prejudice" in body
     assert "Kilometre by kilometre." in body
     assert "cycling" in body
+    assert 'aria-label="Book"' in body
+    assert "media-kinds" in body
 
 
 def test_tracks_are_on_the_page_and_load_more(client):
@@ -527,7 +530,8 @@ def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
     assert 'id="placeholder-shelf-tracks"' in page
     shelf_books = page.split('id="placeholder-shelf-books"', 1)[1].split("</template>", 1)[0]
     assert "xl:col-1" in shelf_books
-    assert "data-placeholder-heading" in shelf_books
+    assert "data-placeholder-heading" not in shelf_books
+    assert "media-kind" not in shelf_books
     assert 'class="books"' not in shelf_books
     assert ">Import<" not in page
     assert ">Shelf<" in page
@@ -544,8 +548,14 @@ def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
     assert "Bookshelf" not in body
     assert 'id="placeholder-shelf-books"' not in body
     assert 'href="?shelf=finished"' in body
-    assert 'href="?shelf=finished&amp;kind=movies"' not in body
-    assert 'href="?shelf=finished&kind=movies"' not in body
+    assert "kind=movies" not in body
+    assert ">All<" not in body
+
+    tracks = reader_client.get(reverse("bookshelf:index"), {"shelf": "tracks"}).content.decode()
+    tracks_body = tracks.split('id="shelf-results"', 1)[1]
+    assert "create your own" in tracks_body
+    assert 'form="shelf-create-track"' in tracks_body
+    assert '<form class="d-inline"' not in tracks_body
 
 
 def test_the_tracks_shelf_is_one_grid(reader_client, book, another_book):

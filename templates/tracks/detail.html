@@ -7,9 +7,16 @@
 
     <header class="text-center mt-5">
       <p class="track-page-kicker mb-2">
-        {% if track.owner_id %}Your track{% elif movie_count and not book_count %}Movie track{% elif book_count and not movie_count %}Reading track{% else %}Track{% endif %}
-        · {% if movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}{% if span %} · {{ span }}{% endif %}
-        {% if track.is_retired %} · retired{% endif %}
+        <span class="media-meta">
+          {% if track.owner_id %}<span>Your track</span>{% endif %}
+          {% if book_count or movie_count %}
+            <span class="media-kinds">
+              {% if book_count %}{% include "includes/media_kind.html" with kind="book" %}{% endif %}
+              {% if movie_count %}{% include "includes/media_kind.html" with kind="movie" %}{% endif %}
+            </span>
+          {% elif not track.owner_id %}<span>Track</span>{% endif %}
+          <span>{% if movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}{% if span %} · {{ span }}{% endif %}{% if track.is_retired %} · retired{% endif %}</span>
+        </span>
       </p>
       <h1 class="track-page-title mb-3">{{ track.title }}</h1>
       <div class="track-page-lead mx-auto">
@@ -121,13 +128,13 @@
               <li class="track-stop{% if stop.skipped %} is-skipped{% endif %}{% if stop.finished %} is-done{% endif %}{% if stop.up_next %} is-next{% endif %}">
                 <a class="track-stop-cover" href="{{ stop.url }}" tabindex="-1">
                   {% if stop.up_next %}
-                    {% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors badge="Up next" %}
+                    {% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors badge="Up next" kind=stop.kind %}
                   {% else %}
-                    {% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors %}
+                    {% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors kind=stop.kind %}
                   {% endif %}
                 </a>
                 <div class="track-stop-copy">
-                  <div class="track-stop-number">{{ forloop.counter }}{% if stop.kind == "movie" %} · Film{% endif %}{% if stop.window %} · {{ stop.window }}{% endif %}</div>
+                  <div class="track-stop-number">{{ forloop.counter }}{% if stop.window %} · {{ stop.window }}{% endif %}</div>
                   <a class="track-stop-title" href="{{ stop.url }}">{{ stop.title }}</a>
                   <div class="track-stop-byline">{{ stop.authors }}{% if stop.year %} · {{ stop.year }}{% endif %}</div>
                   {% if stop.note %}<p class="track-stop-note">{{ stop.note }}</p>{% endif %}

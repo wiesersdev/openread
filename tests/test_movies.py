@@ -25,7 +25,7 @@ def test_a_movie_page_can_be_marked_want_to_watch(reader_client, reader):
     page = reader_client.get(reverse("catalogue:movie", args=[movie.slug])).content.decode()
     assert "The Matrix" in page
     assert "Want to watch" in page
-    assert "Film" in page
+    assert 'aria-label="Movie"' in page
 
     reader_client.post(reverse("bookshelf:watch", args=[movie.slug]), {"status": "want"})
     assert Watch.objects.get(user=reader, movie=movie).status == Watch.Status.WANT
@@ -49,15 +49,10 @@ def test_the_shelf_keeps_books_and_movies_apart(reader_client, book):
     assert "Your picks" not in mixed
     assert 'id="picks-books"' not in mixed
     assert 'id="picks-movies"' not in mixed
-    assert "kind=movies" in mixed
-
-    movies = reader_client.get(reverse("bookshelf:index"), {"shelf": "want", "kind": "movies"}).content.decode()
-    assert "The Matrix" in movies
-    assert "Pride and Prejudice" not in movies
-
-    books = reader_client.get(reverse("bookshelf:index"), {"shelf": "want", "kind": "books"}).content.decode()
-    assert "Pride and Prejudice" in books
-    assert "The Matrix" not in books
+    assert "kind=movies" not in mixed
+    assert ">All<" not in mixed
+    assert 'aria-label="Book"' in mixed
+    assert 'aria-label="Movie"' in mixed
 
 
 def test_discover_finds_a_stored_movie(client):
@@ -65,6 +60,7 @@ def test_discover_finds_a_stored_movie(client):
     page = client.get(reverse("discover"), {"q": "Matrix"}, HTTP_HX_REQUEST="true").content.decode()
     assert "The Matrix" in page
     assert 'id="movies"' in page
+    assert 'aria-label="Movie"' in page
 
 
 def test_a_track_can_mix_a_book_and_a_movie(reader_client, reader):
@@ -74,7 +70,7 @@ def test_a_track_can_mix_a_book_and_a_movie(reader_client, reader):
     page = reader_client.get(reverse("tracks:detail", args=[track.slug])).content.decode()
     assert "sophies-world" in page
     assert "The Matrix" in page
-    assert "Film" in page
+    assert 'aria-label="Movie"' in page
     assert "2 items" in page
 
     reader_client.post(reverse("tracks:follow", args=[track.slug]), {"state": "following"})
