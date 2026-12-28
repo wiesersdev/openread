@@ -248,6 +248,66 @@ footer .footer-brand:hover {
   width: 13rem;
 }
 
+.movie-overview {
+  max-width: 36rem;
+  text-align: left;
+}
+
+.movie-overview > summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+}
+
+.movie-overview > summary::-webkit-details-marker,
+.movie-overview > summary::marker {
+  display: none;
+  content: "";
+}
+
+.movie-overview-lead {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.movie-overview[open] .movie-overview-lead {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.movie-overview-more,
+.movie-overview-less {
+  display: inline-block;
+  margin-top: 0.45rem;
+  color: var(--bs-fg-body);
+  font-weight: 550;
+}
+
+.movie-overview-less,
+.movie-overview[open] .movie-overview-more {
+  display: none;
+}
+
+.movie-overview[open] .movie-overview-less {
+  display: inline-block;
+}
+
+.movie-overview-rest {
+  display: none;
+  margin-top: 0.85rem;
+}
+
+.movie-overview[open] .movie-overview-rest {
+  display: block;
+}
+
+.movie-overview-rest p:last-child {
+  margin-bottom: 0;
+}
+
 .book-title {
   font-size: clamp(2rem, 5vw, 3.25rem);
   line-height: 1.1;

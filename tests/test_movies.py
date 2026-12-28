@@ -33,6 +33,22 @@ def test_a_movie_page_lists_tracks_as_compact_rows(client):
     assert "Why this track" not in tracks
 
 
+def test_a_long_movie_overview_is_cut_off_with_read_more(client):
+    movie = _movie(
+        overview=(
+            "A hacker discovers the world is a simulation. "
+            "He is offered a choice between staying in that world and seeing what is outside it.\n\n"
+            "The film was released in 1999."
+        )
+    )
+    page = client.get(reverse("catalogue:movie", args=[movie.slug])).content.decode()
+    assert "movie-overview" in page
+    assert "Read more" in page
+    assert "Read less" in page
+    assert "A hacker discovers the world is a simulation." in page
+    assert "The film was released in 1999." in page
+
+
 def test_a_movie_page_can_be_marked_want_to_watch(reader_client, reader):
     movie = _movie()
     page = reader_client.get(reverse("catalogue:movie", args=[movie.slug])).content.decode()
