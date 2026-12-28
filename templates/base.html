@@ -12,6 +12,8 @@
     <title>{% block title %}OpenRead{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/openread.css' %}">
+    <script type="module" src="{% app_static 'js/messages.js' %}"></script>
+    <script type="module" src="{% app_static 'js/book-dialog.js' %}"></script>
     {% block extra_head %}{% endblock %}
   </head>
   <body class="bg-body site-body" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -23,7 +25,7 @@
       </main>
       {% include "includes/footer.html" %}
     </div>
-    <dialog class="dialog" id="logout-dialog" aria-labelledby="logout-dialog-title">
+    <dialog class="dialog dialog-instant" id="logout-dialog" aria-labelledby="logout-dialog-title">
       <div class="dialog-header">
         <h2 class="dialog-title h5 mb-0" id="logout-dialog-title">Log out</h2>
         <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
@@ -39,15 +41,13 @@
         </form>
       </div>
     </dialog>
-    <dialog class="dialog dialog-lg dialog-scrollable" id="book-dialog" aria-labelledby="book-dialog-title">
+    <dialog class="dialog dialog-lg dialog-scrollable dialog-instant" id="book-dialog" aria-labelledby="book-dialog-title">
       <div class="dialog-header">
         <h2 class="dialog-title h5 mb-0" id="book-dialog-title">Book</h2>
         <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
       </div>
       <div class="dialog-body" id="book-dialog-body"></div>
     </dialog>
-    <script type="module" src="{% app_static 'js/messages.js' %}"></script>
-    <script type="module" src="{% app_static 'js/book-dialog.js' %}"></script>
     <script src="{% static 'vendor/htmx.min.js' %}"></script>
     <script src="{% static 'js/covers.js' %}"></script>
     <script src="{% static 'js/busy.js' %}"></script>

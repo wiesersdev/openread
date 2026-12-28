@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/openread.css' %}">
     <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <script type="module" src="{% app_static 'js/messages.js' %}"></script>
   </head>
   <body class="auth-scene position-relative d-flex flex-column min-vh-100">
     {% include "includes/messages.html" %}
@@ -29,7 +30,6 @@
       <p class="mt-4 mb-3 small fg-3">OpenRead © 2026</p>
     </main>
     </div>
-    <script type="module" src="{% app_static 'js/messages.js' %}"></script>
     <script src="{% static 'js/busy.js' %}"></script>
   </body>
 </html>
