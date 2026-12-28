@@ -364,6 +364,92 @@ footer .footer-brand:hover {
   padding-bottom: 0.35rem;
 }
 
+.book-track-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-track-row {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr) 0.75rem;
+  align-items: center;
+  column-gap: 0.85rem;
+  padding: 0.8rem 0;
+  color: inherit;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.book-track-list li:last-child .book-track-row {
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.book-track-row::after {
+  content: "";
+  justify-self: center;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 1.5px solid var(--bs-fg-3);
+  border-bottom: 1.5px solid var(--bs-fg-3);
+  transform: rotate(-45deg);
+}
+
+.book-track-row:hover .book-track-title,
+.book-track-row:focus-visible .book-track-title {
+  text-decoration: underline;
+}
+
+.book-track-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 3.15rem;
+  overflow: hidden;
+  padding: 0.32rem 0.28rem 0;
+  border-radius: 0.4rem;
+}
+
+.book-track-cover {
+  position: relative;
+  flex: 0 0 auto;
+  width: 1.55rem;
+  margin: 0 -0.28rem;
+}
+
+.book-track-cover img,
+.book-track-cover span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--bs-bg-body);
+  border-radius: 0.18rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.22);
+}
+
+.book-track-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.book-track-title {
+  color: var(--bs-fg-body);
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-track-meta {
+  color: var(--bs-fg-3);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .book-language-list,
 .book-edition-list {
   margin: 0;

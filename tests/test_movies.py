@@ -20,6 +20,19 @@ def _movie(**kwargs):
     return movie_create(**defaults)
 
 
+def test_a_movie_page_lists_tracks_as_compact_rows(client):
+    movie = _movie()
+    track = track_create(owner=None, title="Night films", description="A watch.", items=[movie])
+    page = client.get(reverse("catalogue:movie", args=[movie.slug])).content.decode()
+    tracks = page.split('id="tracks"', 1)[1]
+    assert "book-track-row" in tracks
+    assert "Night films" in tracks
+    assert "1 movie" in tracks
+    assert track.get_absolute_url() in tracks
+    assert "track-card" not in tracks
+    assert "Why this track" not in tracks
+
+
 def test_a_movie_page_can_be_marked_want_to_watch(reader_client, reader):
     movie = _movie()
     page = reader_client.get(reverse("catalogue:movie", args=[movie.slug])).content.decode()

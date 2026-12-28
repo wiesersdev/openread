@@ -1,0 +1,20 @@
+<a class="book-track-row text-decoration-none" href="{{ track.get_absolute_url }}">
+  <span class="book-track-art track-backdrop track-backdrop-{{ backdrop }}"{% if backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
+    {% for cover in covers %}
+      <span class="book-track-cover" style="z-index: {{ forloop.counter }}">
+        {% if cover %}
+          <img src="{{ cover }}" alt="">
+        {% else %}
+          <span></span>
+        {% endif %}
+      </span>
+    {% endfor %}
+  </span>
+  <span class="book-track-copy">
+    <span class="book-track-title">{{ track.title }}</span>
+    <span class="book-track-meta">
+      {% if tagline %}{{ tagline }} · {% endif %}
+      {% if movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}
+    </span>
+  </span>
+</a>

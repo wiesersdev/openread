@@ -478,6 +478,21 @@ def test_discover_is_one_page_and_a_book_opens_from_it(client, book):
     assert "English" in detail
     assert "Want to read" in detail
 
+
+def test_a_book_page_lists_tracks_as_compact_rows(client, book, another_book):
+    track = track_create(owner=None, title="Two books", description="A pair.", works=[book, another_book])
+    track.tagline = "A short pair"
+    track.save(update_fields=["tagline"])
+    page = client.get(reverse("catalogue:book", args=[book.slug])).content.decode()
+    tracks = page.split('id="tracks"', 1)[1]
+    assert "book-track-row" in tracks
+    assert "Two books" in tracks
+    assert "A short pair" in tracks
+    assert "2 books" in tracks
+    assert track.get_absolute_url() in tracks
+    assert "track-card" not in tracks
+    assert "Why this track" not in tracks
+
     quick = client.get(reverse("catalogue:quick", args=[book.slug])).content.decode()
     assert "Open its page" in quick
     assert "Pride and Prejudice" in quick
