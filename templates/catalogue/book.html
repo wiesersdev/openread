@@ -56,13 +56,13 @@
     {% endif %}
 
     {% if tracks %}
-      <section class="mt-5" id="tracks">
-        <h2 class="h4 mb-3">On these tracks</h2>
-        <div class="d-flex flex-column gap-4">
+      <section class="book-about mt-5" id="tracks">
+        <h2 class="book-about-kicker mb-1">On these tracks</h2>
+        <ul class="book-track-list">
           {% for track in tracks %}
-            {% track_card track %}
+            <li>{% track_row track %}</li>
           {% endfor %}
-        </div>
+        </ul>
       </section>
     {% endif %}
 

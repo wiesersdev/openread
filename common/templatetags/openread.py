@@ -113,6 +113,23 @@ def _card_year(year: int | None) -> str:
     return f"{-year} BC" if year < 0 else str(year)
 
 
+@register.inclusion_tag("includes/track_row.html")
+def track_row(track):
+    """A compact track link for a book or movie page: small shelf, title, count."""
+    stops = list(track.stops.all())
+    book_count = sum(1 for stop in stops if stop.work_id)
+    movie_count = sum(1 for stop in stops if stop.movie_id)
+    return {
+        "track": track,
+        "covers": [_stop_cover(stop) for stop in stops[:3]],
+        "total": len(stops),
+        "book_count": book_count,
+        "movie_count": movie_count,
+        "tagline": track.tagline or "",
+        "backdrop": for_track(track),
+    }
+
+
 @register.inclusion_tag("includes/track_card.html")
 def track_card(track, showcase=False, status="", progress=""):
     """The track card from openread.cloud: covers on a shelf, then why the track exists."""
