@@ -3,10 +3,12 @@
     {% include "includes/cover.html" with src=movie.cover title=movie.title author=movie.authors %}
   </div>
   <div class="flex-grow-1 min-w-0">
-    <p class="small fg-3 mb-1">Film</p>
     <h2 class="h3 fw-bold mb-1">{{ movie.title }}</h2>
     <p class="fs-lg mb-2">{{ movie.authors }}</p>
-    <p class="small fg-3 mb-3">{% if movie.year %}{{ movie.year }}{% endif %}</p>
+    <p class="small fg-3 mb-3 media-meta justify-content-start">
+      {% include "includes/media_kind.html" with kind="movie" %}
+      {% if movie.year %}<span>{{ movie.year }}</span>{% endif %}
+    </p>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       {% include "includes/movie_status.html" %}
       <a class="btn-solid theme-secondary" href="{{ movie.movie.get_absolute_url }}">Open its page{% include "includes/icon.html" with name="arrow-right" %}</a>

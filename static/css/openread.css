@@ -482,6 +482,106 @@ body:has(> .site-top) #flash {
   display: none;
 }
 
+.media-cover {
+  display: block;
+}
+
+.media-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bs-fg-3);
+  line-height: 1;
+  vertical-align: -0.15em;
+}
+
+.media-mark .bi {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.cover > .media-mark {
+  position: absolute;
+  right: 0.34rem;
+  bottom: 0.34rem;
+  z-index: 2;
+  width: 1.42rem;
+  height: 1.42rem;
+  border-radius: 999px;
+  background: rgb(12 12 14 / 0.58);
+  color: #fff;
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.cover > .media-mark .bi {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.quick-strip .cover > .media-mark {
+  right: 0.22rem;
+  bottom: 0.22rem;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.quick-strip .cover > .media-mark .bi {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+.media-kinds,
+.media-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.media-meta {
+  justify-content: center;
+}
+
+.track-card-foot .media-kinds {
+  margin-right: 0.15rem;
+}
+
+.track-page-kicker .media-kinds {
+  margin-right: 0.2rem;
+}
+
+.shelf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1.15rem;
+}
+
+.shelf-tab {
+  color: var(--bs-fg-3);
+  font-size: 0.95rem;
+  font-weight: 550;
+  text-decoration: none;
+  padding: 0.2rem 0;
+  border-bottom: 1.5px solid transparent;
+}
+
+.shelf-tab:hover,
+.shelf-tab.is-active {
+  color: var(--bs-fg-body);
+}
+
+.shelf-tab.is-active {
+  border-bottom-color: var(--bs-fg-body);
+}
+
+.shelf-tab-count {
+  margin-left: 0.3rem;
+  color: var(--bs-fg-3);
+  font-weight: 500;
+}
+
 .shelf-cover-badge {
   position: absolute;
   z-index: 2;

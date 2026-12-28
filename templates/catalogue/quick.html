@@ -10,11 +10,14 @@
         <a href="{% url 'catalogue:author' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}
       {% empty %}Unknown author{% endfor %}
     </p>
-    <p class="small fg-3 mb-3">
-      {% if book.year %}{% if book.approximate %}c. {% endif %}{{ book.year }}{% endif %}
-      {% if span %} · {{ span }}{% endif %}
-      {% if book.difficulty %} · {{ book.difficulty|title }}{% endif %}
-      {% if book.categories %} · {{ book.categories|join:", " }}{% endif %}
+    <p class="small fg-3 mb-3 media-meta justify-content-start">
+      {% include "includes/media_kind.html" with kind="book" %}
+      <span>
+        {% if book.year %}{% if book.approximate %}c. {% endif %}{{ book.year }}{% endif %}
+        {% if span %} · {{ span }}{% endif %}
+        {% if book.difficulty %} · {{ book.difficulty|title }}{% endif %}
+        {% if book.categories %} · {{ book.categories|join:", " }}{% endif %}
+      </span>
     </p>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       {% include "includes/book_status.html" %}
@@ -37,7 +40,7 @@
     <div class="quick-strip d-flex gap-3 overflow-auto pb-2">
       {% for card in more_by_author %}
         <a class="quick-strip-book text-decoration-none" href="{{ card.work.get_absolute_url }}" hx-get="{% url 'catalogue:quick' card.work.slug %}" hx-target="#book-dialog-body" hx-swap="innerHTML" hx-sync="this:drop" hx-push-url="false">
-          {% include "includes/cover.html" with src=card.cover title=card.title author=card.authors %}
+          {% include "includes/cover.html" with src=card.cover title=card.title author=card.authors kind="book" %}
           <span class="d-block small fw-medium text-truncate mt-1">{{ card.title }}</span>
         </a>
       {% endfor %}
@@ -50,7 +53,7 @@
     <div class="quick-strip d-flex gap-3 overflow-auto pb-2">
       {% for card in similar %}
         <a class="quick-strip-book text-decoration-none" href="{{ card.work.get_absolute_url }}" hx-get="{% url 'catalogue:quick' card.work.slug %}" hx-target="#book-dialog-body" hx-swap="innerHTML" hx-sync="this:drop" hx-push-url="false">
-          {% include "includes/cover.html" with src=card.cover title=card.title author=card.authors %}
+          {% include "includes/cover.html" with src=card.cover title=card.title author=card.authors kind="book" %}
           <span class="d-block small fw-medium text-truncate mt-1">{{ card.title }}</span>
         </a>
       {% endfor %}

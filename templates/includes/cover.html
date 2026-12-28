@@ -1,21 +1,24 @@
 {% load openread %}
-<div class="cover rounded{% if src %} is-pending{% endif %}">
-  {% if src %}
-    <span class="cover-spinner" role="status">
-      <span class="spinner-border spinner-sm" aria-hidden="true"></span>
-      <span class="visually-hidden">Loading the cover</span>
+<div class="media-cover">
+  <div class="cover rounded{% if src %} is-pending{% endif %}">
+    {% if src %}
+      <span class="cover-spinner" role="status">
+        <span class="spinner-border spinner-sm" aria-hidden="true"></span>
+        <span class="visually-hidden">Loading the cover</span>
+      </span>
+      <img src="{{ src }}" alt="Cover of {{ title }}" loading="lazy" decoding="async"
+           onload="this.closest('.cover').classList.add('is-loaded')"
+           onerror="this.closest('.cover').classList.add('is-missing')">
+    {% endif %}
+    <span class="cover-fallback" role="img" aria-label="{{ title }}{% if author %} by {{ author }}{% endif %}">
+      <span class="cover-fallback-spine" aria-hidden="true"></span>
+      <span class="cover-fallback-body">
+        <span class="cover-fallback-rule" aria-hidden="true"></span>
+        <span class="cover-fallback-title">{{ title }}</span>
+        {% if author %}<span class="cover-fallback-author">{{ author|surname }}</span>{% endif %}
+      </span>
     </span>
-    <img src="{{ src }}" alt="Cover of {{ title }}" loading="lazy" decoding="async"
-         onload="this.closest('.cover').classList.add('is-loaded')"
-         onerror="this.closest('.cover').classList.add('is-missing')">
-  {% endif %}
-  <span class="cover-fallback" role="img" aria-label="{{ title }}{% if author %} by {{ author }}{% endif %}">
-    <span class="cover-fallback-spine" aria-hidden="true"></span>
-    <span class="cover-fallback-body">
-      <span class="cover-fallback-rule" aria-hidden="true"></span>
-      <span class="cover-fallback-title">{{ title }}</span>
-      {% if author %}<span class="cover-fallback-author">{{ author|surname }}</span>{% endif %}
-    </span>
-  </span>
-  {% if badge %}<span class="shelf-cover-badge">{{ badge }}</span>{% endif %}
+    {% if badge %}<span class="shelf-cover-badge">{{ badge }}</span>{% endif %}
+    {% if kind %}{% include "includes/media_kind.html" %}{% endif %}
+  </div>
 </div>

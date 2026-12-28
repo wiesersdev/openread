@@ -13,11 +13,14 @@
           <a class="book-author text-decoration-none" href="{% url 'catalogue:author' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}
         {% empty %}Unknown author{% endfor %}
       </p>
-      {% if book.year %}
-        <p class="small fg-3 mb-0">First published {% if book.approximate %}c. {% endif %}{{ book.year }}{% if span and span != book.year|stringformat:"s" %} · {{ span }}{% endif %}</p>
-      {% elif span %}
-        <p class="small fg-3 mb-0">{{ span }}</p>
-      {% endif %}
+      <p class="small fg-3 mb-0 media-meta">
+        {% include "includes/media_kind.html" with kind="book" %}
+        {% if book.year %}
+          <span>First published {% if book.approximate %}c. {% endif %}{{ book.year }}{% if span and span != book.year|stringformat:"s" %} · {{ span }}{% endif %}</span>
+        {% elif span %}
+          <span>{{ span }}</span>
+        {% endif %}
+      </p>
       <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4">
         {% include "includes/book_status.html" %}
         {% include "includes/book_owned.html" %}

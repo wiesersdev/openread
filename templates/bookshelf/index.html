@@ -9,51 +9,24 @@
     </header>
     {% partialdef bookshelf-body inline %}
     <div id="bookshelf-body" hx-sync="this:replace">
-      <div class="d-flex flex-wrap justify-content-center gap-2 {% if kind_pills %}mb-3{% else %}mb-5{% endif %}">
+      <nav class="shelf-tabs mb-5" aria-label="Shelf">
         {% for key, label, count, href in pills %}
-          <a class="btn-sm rounded-pill {% if shelf == key %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
+          <a class="shelf-tab{% if shelf == key %} is-active{% endif %}"
              href="{{ href }}"
              hx-get="{% url 'bookshelf:index' %}{{ href }}"
-             hx-target="#bookshelf-body" hx-swap="outerHTML" hx-push-url="true">
-            {% if key == "reading" %}{% include "includes/icon.html" with name="eyeglasses" %}
-            {% elif key == "want" and shelf == key %}{% include "includes/icon.html" with name="bookmark-fill" %}
-            {% elif key == "want" %}{% include "includes/icon.html" with name="bookmark" %}
-            {% elif key == "finished" and shelf == key %}{% include "includes/icon.html" with name="check-circle-fill" %}
-            {% elif key == "finished" %}{% include "includes/icon.html" with name="check-circle" %}
-            {% elif key == "stopped" %}{% include "includes/icon.html" with name="stop-circle" %}
-            {% elif key == "owned" and shelf == key %}{% include "includes/icon.html" with name="book-fill" %}
-            {% elif key == "owned" %}{% include "includes/icon.html" with name="book" %}
-            {% elif key == "tracks" %}{% include "includes/icon.html" with name="signpost" %}
-            {% endif %}
-            {{ label }}
-            <span class="badge rounded-pill {% if shelf == key %}text-bg-light{% else %}theme-secondary{% endif %}">{{ count }}</span>
+             hx-target="#bookshelf-body" hx-swap="outerHTML" hx-push-url="true"
+             {% if shelf == key %}aria-current="page"{% endif %}>
+            {{ label }}{% if count %}<span class="shelf-tab-count">{{ count }}</span>{% endif %}
           </a>
         {% endfor %}
-      </div>
-      {% if kind_pills %}
-        <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
-          {% for key, label, count, href in kind_pills %}
-            <a class="btn-sm rounded-pill {% if kind == key %}btn-solid btn-styled theme-primary{% else %}btn-outline theme-secondary{% endif %}"
-               href="{{ href }}"
-               hx-get="{% url 'bookshelf:index' %}{{ href }}"
-               hx-target="#bookshelf-body" hx-swap="outerHTML" hx-push-url="true">
-              {% if key == "books" and kind == key %}{% include "includes/icon.html" with name="book-fill" %}
-              {% elif key == "books" %}{% include "includes/icon.html" with name="book" %}
-              {% elif key == "movies" %}{% include "includes/icon.html" with name="film" %}
-              {% endif %}
-              {{ label }}
-              <span class="badge rounded-pill {% if kind == key %}text-bg-light{% else %}theme-secondary{% endif %}">{{ count }}</span>
-            </a>
-          {% endfor %}
-        </div>
-      {% endif %}
+      </nav>
 
       <div id="shelf-results">
       {% if shelf == "reading" %}
         {% include "bookshelf/_books.html" with cards=reading_now empty=empty section="shelf-reading" %}
       {% elif shelf == "want" %}
         {% if want %}
-          <div class="row g-3">
+          <div class="row g-3 justify-content-center">
             {% for row in want %}
               {% if row.up_next %}
                 {% if row.card.kind == "movie" %}
@@ -69,7 +42,7 @@
             {% endfor %}
           </div>
         {% else %}
-          <p class="text-center fg-2">{{ empty }} <a href="{% url 'discover' %}">{% if kind == "books" %}Find a book{% elif kind == "movies" %}Find a movie{% else %}Find a book or a movie{% endif %}</a>.</p>
+          <p class="text-center fg-2">{{ empty }} <a href="{% url 'discover' %}">Find a book or a movie</a>.</p>
         {% endif %}
       {% elif shelf == "finished" %}
         {% include "bookshelf/_books.html" with cards=finished empty=empty section="shelf-finished" %}
@@ -86,7 +59,8 @@
           </div>
         {% endif %}
         {% if not shelf_tracks %}
-          <p class="text-center fg-2">You aren't keeping a track yet. <a href="{% url 'discover' %}?view=tracks">Find one</a>, or <form class="d-inline" method="post" action="{% url 'tracks:create' %}">{% csrf_token %}<button class="btn-text p-0" type="submit">create your own</button></form>.</p>
+          <p class="text-center fg-2">You aren't keeping a track yet. <a href="{% url 'discover' %}?view=tracks">Find one</a>, or <button class="btn-text p-0" type="submit" form="shelf-create-track">create your own</button>.</p>
+          <form id="shelf-create-track" method="post" action="{% url 'tracks:create' %}" hidden>{% csrf_token %}</form>
         {% endif %}
       {% endif %}
       </div>
