@@ -55,9 +55,10 @@ def test_home_shows_a_full_row_of_books(client):
         _with_cover(work)
         _with_edition(work, f"97801414396{index:02d}")
 
-    page = client.get(reverse("home"), HTTP_HX_REQUEST="true").content.decode()
+    page = client.get(reverse("home")).content.decode()
     assert page.count('href="/books/') == 12
     assert "Easy book 0" in page
+    assert 'hx-trigger="revealed"' not in page
 
 
 def test_signup_creates_a_reader_and_a_welcome(client):
@@ -108,10 +109,15 @@ def test_placeholders_follow_the_catalogue_size(client, book):
     track_create(owner=None, title="One", description="", works=[])
     track_create(owner=None, title="Two", description="", works=[])
 
-    tracks = client.get(reverse("discover"))
-    assert tracks.content.count(b"track-card-pending") == 8
+    tracks = client.get(reverse("discover")).content
+    results = tracks.split(b'id="results"', 1)[1].split(b'id="elsewhere"', 1)[0]
+    assert b"One" in results
+    assert b"Two" in results
+    assert b"track-card-pending" not in results
+    assert b'hx-trigger="revealed"' not in tracks
+    assert b'id="placeholder-tracks"' in tracks
 
-    assert b"is-pending" not in tracks.content
+    assert b"is-pending" not in tracks
 
 
 def test_an_owner_picks_the_track_background(reader_client, reader, book):
@@ -252,8 +258,9 @@ def test_search_finds_a_title(client, book):
     _with_edition(book, "9780141439518")
     page = client.get(reverse("discover"), {"q": "pride"})
     assert page.status_code == 200
-    assert b"Loading tracks" in page.content
-    assert b"Pride and Prejudice" not in page.content
+    results = page.content.split(b'id="results"', 1)[1].split(b'id="elsewhere"', 1)[0]
+    assert b"Pride and Prejudice" in results
+    assert b"track-card-pending" not in results
 
     found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
     assert found.status_code == 200
@@ -313,33 +320,40 @@ def test_a_track_page_is_a_shelf_and_a_path(client, book):
     assert "cycling" in body
 
 
-def test_tracks_load_after_the_page(client):
+def test_tracks_are_on_the_page_and_load_more(client):
     from tracks.services import track_create
 
     for number in range(1, 14):
         track_create(owner=None, title=f"Track {number:02d}", description="A subject.", works=[])
 
     page = client.get(reverse("discover"))
-    assert b"Loading tracks" in page.content
-    assert b"Track 01" not in page.content
-    assert b'id="placeholder-tracks"' in page.content
-    assert b'src="/static/js/pending.js"' in page.content
+    body = page.content.decode()
+    results = body.split('id="results"', 1)[1].split('id="elsewhere"', 1)[0]
+    assert "Track 01" in results
+    assert "Track 12" in results
+    assert "Track 13" not in results
+    assert "Load more" in results
+    assert "track-card-pending" not in results
+    assert 'hx-trigger="revealed"' not in body
+    assert 'hx-trigger="load"' not in results
+    assert 'id="placeholder-tracks"' in body
+    assert 'src="/static/js/pending.js"' in body
+    assert 'hx-target="closest .load-more"' in body
+    assert 'hx-disinherit="hx-sync"' in body
 
     first = client.get(reverse("discover"), HTTP_HX_REQUEST="true")
-    body = first.content.decode()
-    assert "Track 01" in body
-    assert 'id="placeholder-tracks"' not in body
-    assert "Track 12" in body
-    assert "Track 13" not in body
-    assert "Loading more tracks" in body
-    assert 'hx-target="this"' in body
-    assert 'hx-disinherit="hx-sync"' in body
+    swapped = first.content.decode()
+    assert "Track 01" in swapped
+    assert 'id="placeholder-tracks"' not in swapped
+    assert "Track 12" in swapped
+    assert "Track 13" not in swapped
+    assert "Load more" in swapped
 
     second = client.get(reverse("discover"), {"page": 2}, HTTP_HX_REQUEST="true")
     later = second.content.decode()
     assert "Track 13" in later
     assert "Track 01" not in later
-    assert "Loading more tracks" not in later
+    assert "Load more" not in later
 
 
 def test_bootstrap_loads_from_the_app(client):
@@ -445,7 +459,9 @@ def test_discover_is_one_page_and_a_book_opens_from_it(client, book):
     page = client.get(reverse("discover")).content.decode()
     assert "Discover" in page
     assert "A subject, a book, a movie or an author" in page
-    assert "Loading tracks" in page
+    results = page.split('id="results"', 1)[1].split('id="elsewhere"', 1)[0]
+    assert "track-card-pending" not in results
+    assert 'hx-trigger="revealed"' not in page
     assert "Tracks or books" not in page
 
     detail = client.get(reverse("catalogue:book", args=[book.slug])).content.decode()
