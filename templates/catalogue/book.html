@@ -31,27 +31,24 @@
     </header>
 
     {% if languages %}
-      <section class="mt-5" id="editions">
-        <h2 class="h4 mb-1">Languages and editions</h2>
-        <p class="fg-2">{{ book.title }} in each language it's in, and the editions we know of.</p>
-        <div class="list-group edition-list shadow-sm">
-          {% for expression in language_preview %}
-            {% include "catalogue/expression.html" %}
-          {% endfor %}
-        </div>
-        {% if languages|length > 5 %}
-          <details class="edition-more text-center mt-2">
-            <summary class="btn-text btn-sm">
-              <span class="edition-more-closed">Show all {{ languages|length }} languages</span>
-              <span class="edition-more-open">Show fewer languages</span>
-            </summary>
-            <div class="list-group edition-list shadow-sm text-start mt-2">
-              {% for expression in languages|slice:"5:" %}
-                {% include "catalogue/expression.html" %}
-              {% endfor %}
-            </div>
-          </details>
-        {% endif %}
+      <section class="book-about mt-5" id="editions">
+        <details class="book-about-languages">
+          <summary>
+            <span class="book-about-copy">
+              <span class="book-about-kicker">Languages</span>
+              <span class="book-about-summary">{{ language_summary }}</span>
+              <span class="book-about-meta">
+                {{ languages|length }} language{{ languages|length|pluralize }}
+                {% if edition_total %} · {{ edition_label }} edition{{ edition_total|pluralize }}{% endif %}
+              </span>
+            </span>
+          </summary>
+          <ul class="book-language-list">
+            {% for language in languages %}
+              {% include "catalogue/expression.html" %}
+            {% endfor %}
+          </ul>
+        </details>
       </section>
     {% endif %}
 

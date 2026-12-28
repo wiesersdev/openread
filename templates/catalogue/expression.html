@@ -1,28 +1,37 @@
-<div class="list-group-item">
-  <div class="d-flex align-items-center column-gap-3 row-gap-1">
-    <div class="me-auto">
-      <span class="fw-semibold">{{ expression.language_name }}</span>
-      {% if expression.original %}<span class="badge rounded-pill edition-original ms-1">Original</span>{% endif %}
-      {% if expression.title %}
-        <span class="d-block fst-italic small fg-3 lh-sm">{{ expression.title }}{% if expression.year %}, {{ expression.year }}{% endif %}</span>
+<li class="book-language">
+  {% if language.edition_count %}
+    <details class="book-language-editions">
+      <summary>
+        <span class="book-language-copy">
+          <span class="book-language-name">{{ language.label }}{% if language.original %} · Original{% endif %}</span>
+          {% if language.title and language.title != language.label %}
+            <span class="book-language-title">{{ language.title }}{% if language.year %}, {{ language.year }}{% endif %}</span>
+          {% endif %}
+        </span>
+        <span class="book-language-count">{{ language.edition_label }} edition{{ language.edition_count|pluralize }}</span>
+      </summary>
+      <ul class="book-edition-list">
+        {% for edition in language.editions %}
+          <li>
+            {% if edition.publisher or edition.year %}
+              <span>{% if edition.publisher %}{{ edition.publisher }}{% endif %}{% if edition.publisher and edition.year %}, {% endif %}{% if edition.year %}{{ edition.year }}{% endif %}</span>
+            {% endif %}
+            {% if edition.isbn %}<span class="book-edition-isbn">ISBN {{ edition.isbn }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if language.edition_count > language.editions|length %}
+        <p class="book-edition-more">{{ language.editions|length }} of {{ language.edition_label }} editions</p>
       {% endif %}
+    </details>
+  {% else %}
+    <div class="book-language-row">
+      <span class="book-language-copy">
+        <span class="book-language-name">{{ language.label }}{% if language.original %} · Original{% endif %}</span>
+        {% if language.title and language.title != language.label %}
+          <span class="book-language-title">{{ language.title }}{% if language.year %}, {{ language.year }}{% endif %}</span>
+        {% endif %}
+      </span>
     </div>
-    {% if expression.editions %}
-      <details class="edition-count">
-        <summary>{{ expression.editions|length }} edition{{ expression.editions|length|pluralize }}</summary>
-        <ul class="list-unstyled mb-0 mt-2">
-          {% for edition in expression.editions %}
-            <li class="small border-top py-1">
-              {% if edition.publisher or edition.year %}
-                <span class="d-block">{% if edition.publisher %}{{ edition.publisher }}{% endif %}{% if edition.publisher and edition.year %}, {% endif %}{% if edition.year %}{{ edition.year }}{% endif %}</span>
-              {% endif %}
-              {% if edition.isbn %}<span class="d-block fg-3">ISBN {{ edition.isbn }}</span>{% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </details>
-    {% else %}
-      <span class="small fg-3">No editions known</span>
-    {% endif %}
-  </div>
-</div>
+  {% endif %}
+</li>

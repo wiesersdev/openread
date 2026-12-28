@@ -59,6 +59,46 @@ def _edition_span(card) -> str:
     return f"{oldest} to {newest}"
 
 
+LANGUAGE_SUMMARY = 3
+EDITION_PREVIEW = 6
+
+
+def _language_row(expression) -> dict:
+    editions = sorted(
+        expression.editions,
+        key=lambda edition: (-(edition.year or 0), edition.publisher or "", edition.isbn or ""),
+    )
+    named = expression.language_name.lower() != expression.language.lower()
+    return {
+        "language": expression.language,
+        "language_name": expression.language_name,
+        "label": expression.language_name if named else (expression.title or expression.language_name),
+        "named": named,
+        "title": expression.title,
+        "original": expression.original,
+        "year": expression.year,
+        "edition_count": len(editions),
+        "edition_label": f"{len(editions):,}",
+        "editions": editions[:EDITION_PREVIEW],
+    }
+
+
+def _language_summary(languages: list[dict]) -> str:
+    bits = []
+    for row in languages[:LANGUAGE_SUMMARY]:
+        bit = row["label"]
+        if row["original"]:
+            bit = f"{bit} · Original"
+        bits.append(bit)
+    extra = len(languages) - len(bits)
+    text = ", ".join(bits)
+    if extra == 1:
+        return f"{text}, and 1 more"
+    if extra > 1:
+        return f"{text}, and {extra} more"
+    return text
+
+
 def book(request, slug: str):
     work = get_object_or_404(works_queryset(), slug=slug)
     readers = (
@@ -67,12 +107,22 @@ def book(request, slug: str):
         .order_by("status", "user__name")
     )
     context = _book_context(request, work)
-    languages = sorted(
-        context["book"].expressions,
-        key=lambda expression: (not expression.original, -len(expression.editions), expression.language_name),
-    )
+    languages = [
+        _language_row(expression)
+        for expression in sorted(
+            context["book"].expressions,
+            key=lambda expression: (
+                not expression.original,
+                -len(expression.editions),
+                expression.language_name.lower() == expression.language.lower(),
+                expression.language_name,
+            ),
+        )
+    ]
     context["languages"] = languages
-    context["language_preview"] = languages[:5]
+    context["language_summary"] = _language_summary(languages)
+    context["edition_total"] = sum(row["edition_count"] for row in languages)
+    context["edition_label"] = f"{context['edition_total']:,}"
     context["readers"] = readers
     return render(request, "catalogue/book.html", context)
 
