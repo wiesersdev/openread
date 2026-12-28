@@ -40,8 +40,6 @@ def _shelf_books(request, limit: int = 12):
 
 
 def home(request):
-    if partial_htmx(request):
-        return render(request, "pages/home_books.html", {"books": _shelf_books(request)})
     if request.user.is_authenticated:
         return redirect("discover")
     catalogue = public_tracks()
@@ -65,6 +63,7 @@ def home(request):
         "pages/home.html",
         {
             "tracks": featured,
+            "books": _shelf_books(request),
             "track_count": track_count,
             "tag_count": len(seen),
             "tags": tags[:8],
@@ -125,19 +124,16 @@ def discover(request):
 
     htmx = partial_htmx(request)
     target = request.headers.get("HX-Target", "")
-    # The next-page spinner has no id, so a later page is only that page of cards.
+    # Load more replaces itself, so a later page is only that page of cards.
     paging = htmx and page > 1
     # Typing swaps #results. A topic in the search menu swaps #discover-body.
 
-    tracks = []
+    tracks, more_tracks = _track_page(request, page)
     books = []
     movies = []
-    more_tracks = False
-    if htmx:
-        tracks, more_tracks = _track_page(request, page)
-        if not paging:
-            books = _matching_books(request)
-            movies = _matching_movies(request)
+    if not paging:
+        books = _matching_books(request)
+        movies = _matching_movies(request)
 
     if paging:
         return render(
@@ -159,8 +155,7 @@ def discover(request):
         "tracks": tracks,
         "books": books,
         "movies": movies,
-        "lazy": not htmx,
-        "track_count": _tracks_matching(request).count() if not htmx else None,
+        "partial": htmx,
         "oob_search": htmx and target == "discover-body",
     }
     if context["oob_search"]:
