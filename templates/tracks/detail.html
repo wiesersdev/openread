@@ -29,78 +29,75 @@
         {% endif %}
       </div>
 
-      <div class="mt-5">
+      <div class="track-status mt-5">
         {% if follow and follow.state != "saved" %}
-          <div class="card track-place text-start">
-            <div class="card-body p-3 px-lg-4">
-              <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-                <div class="d-flex flex-wrap align-items-baseline gap-2">
-                  <div class="track-card-kicker text-uppercase fw-semibold fg-3">Your place</div>
-                  <h2 class="h4 fw-bold mb-0">{{ follow.get_state_display }}</h2>
-                  {% if follow.state == "following" and follow.started_at %}
-                    <span class="small fg-3">since {{ follow.started_at|date:"j M Y" }}</span>
-                  {% elif follow.state == "paused" and follow.paused_at %}
-                    <span class="small fg-3">{{ follow.paused_at|date:"j M Y" }}</span>
-                  {% elif follow.state == "completed" and follow.completed_at %}
-                    <span class="small fg-3">{{ follow.completed_at|date:"j M Y" }}</span>
-                  {% endif %}
-                </div>
-                <div class="fw-bold fs-4 lh-1">{{ done }}<span class="fw-normal fg-3"> / {{ total }}</span></div>
-              </div>
-              <div class="d-flex gap-2 my-3" aria-hidden="true">
-                {% for stop in stops %}
-                  <span class="track-stop-block{% if stop.finished %} is-done{% elif stop.skipped %} is-skipped{% elif stop.up_next %} is-next{% endif %}" title="{{ forloop.counter }} · {{ stop.title }}">{% if stops|length <= 18 %}{{ forloop.counter }}{% endif %}</span>
-                {% endfor %}
-              </div>
-              {% if next_stop and follow.state != "completed" %}
-                <div class="d-flex flex-wrap align-items-center gap-3">
-                  <a href="{{ next_stop.url }}" class="flex-shrink-0" style="width: 4.5rem;" tabindex="-1">{% include "includes/cover.html" with src=next_stop.cover title=next_stop.title author=next_stop.authors %}</a>
-                  <div>
-                    <div class="track-card-kicker text-uppercase fw-semibold fg-3">Up next · stop {{ next_stop.number }}</div>
-                    <a class="fw-bold text-decoration-none fg-body" href="{{ next_stop.url }}">{{ next_stop.title }}</a>
-                    <span class="small fg-3 ms-2">{{ next_stop.authors }}</span>
-                  </div>
-                  <div class="d-flex flex-wrap align-items-center gap-3 ms-lg-auto">
-                    {% if follow.state == "following" %}
-                      <form method="post" action="{% url 'tracks:follow' track.slug %}">{% csrf_token %}<input type="hidden" name="state" value="paused"><button class="btn-text theme-secondary btn-sm" type="submit">Pause track</button></form>
-                    {% else %}
-                      <form method="post" action="{% url 'tracks:follow' track.slug %}">{% csrf_token %}<input type="hidden" name="state" value="following"><button class="btn-solid btn-styled theme-primary btn-sm" type="submit">Resume</button></form>
-                    {% endif %}
-                    <form method="post" action="{% url 'tracks:follow' track.slug %}">{% csrf_token %}<input type="hidden" name="state" value=""><button class="btn-text theme-danger btn-sm" type="submit">Leave track</button></form>
-                  </div>
-                </div>
-              {% elif follow.state == "completed" %}
-                <p class="mb-2">You've been through the whole track.</p>
-                <form method="post" action="{% url 'tracks:follow' track.slug %}">{% csrf_token %}<input type="hidden" name="state" value=""><button class="btn-text theme-danger btn-sm" type="submit">Leave track</button></form>
-              {% endif %}
-            </div>
+          <div class="track-status-actions">
+            {% if follow.state == "following" and next_stop %}
+              <a class="track-cta" href="{{ next_stop.url }}">Continue</a>
+            {% elif follow.state == "paused" %}
+              <form method="post" action="{% url 'tracks:follow' track.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="state" value="following">
+                <button class="track-cta" type="submit">Resume</button>
+              </form>
+            {% endif %}
+            {% if follow.state == "following" %}
+              <form method="post" action="{% url 'tracks:follow' track.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="state" value="paused">
+                <button class="track-status-quiet" type="submit">Pause</button>
+              </form>
+            {% endif %}
+            <form method="post" action="{% url 'tracks:follow' track.slug %}">
+              {% csrf_token %}
+              <input type="hidden" name="state" value="">
+              <button class="track-status-quiet" type="submit">Leave</button>
+            </form>
           </div>
+          {% if total %}
+            <div class="track-meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ done }}" aria-label="{{ done }} of {{ total }} finished">
+              <span style="width: {% widthratio done total 100 %}%;"></span>
+            </div>
+          {% endif %}
+          <p class="track-status-line">
+            {{ follow.get_state_display }} · {{ done }} of {{ total }}
+            {% if next_stop and follow.state != "completed" %}
+              · Up next <a href="{{ next_stop.url }}">{{ next_stop.title }}</a>
+            {% endif %}
+          </p>
+          {% if follow.state == "completed" %}
+            <p class="track-page-kicker mb-0">You've been through the whole track.</p>
+          {% endif %}
         {% elif track.is_retired %}
           <p class="track-page-kicker">This track is retired. It can no longer be started.</p>
         {% else %}
-          <p class="small track-page-kicker mb-3 mx-auto" style="max-width: 30rem;">
-            {% if movie_count and book_count %}
-              Go through it in order. The first goes on Want, and the next one when you finish it.
-            {% elif movie_count %}
-              Watch its movies in order. The first goes on Want to watch, and the next one when you finish it.
-            {% else %}
-              Read its books in order. The first goes on Want to read, and the next one when you finish it.
-            {% endif %}
-            {% if finished_count %} You've finished {{ finished_count }} of its {{ total }} already, and they count.{% endif %}
-          </p>
-          <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+          <div class="track-status-actions">
             {% if request.user.is_authenticated %}
-              <form method="post" action="{% url 'tracks:follow' track.slug %}">{% csrf_token %}<input type="hidden" name="state" value="following"><button class="btn-solid btn-styled theme-primary" type="submit">Start this track</button></form>
+              <form method="post" action="{% url 'tracks:follow' track.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="state" value="following">
+                <button class="track-cta" type="submit">Start this track</button>
+              </form>
               <form method="post" action="{% url 'tracks:follow' track.slug %}">
                 {% csrf_token %}
                 <input type="hidden" name="state" value="{% if follow %}{% else %}saved{% endif %}">
-                <button class="btn-subtle theme-secondary" type="submit">{% include "includes/bookmark.html" with filled=follow %}{% if follow %}Saved for later{% else %}Save for later{% endif %}</button>
+                <button class="track-status-quiet" type="submit">{% include "includes/bookmark.html" with filled=follow %}{% if follow %}Saved for later{% else %}Save for later{% endif %}</button>
               </form>
             {% else %}
-              <a class="btn-solid btn-styled theme-primary" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">Start this track</a>
-              <a class="btn-subtle theme-secondary" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">{% include "includes/bookmark.html" %}Save for later</a>
+              <a class="track-cta" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">Start this track</a>
+              <a class="track-status-quiet" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">{% include "includes/bookmark.html" %}Save for later</a>
             {% endif %}
           </div>
+          <p class="track-status-line">
+            {% if movie_count and book_count %}
+              In order. The first goes on Want, then the next when you finish it.
+            {% elif movie_count %}
+              In order. The first goes on Want to watch, then the next when you finish it.
+            {% else %}
+              In order. The first goes on Want to read, then the next when you finish it.
+            {% endif %}
+            {% if finished_count %} You've finished {{ finished_count }} of {{ total }} already.{% endif %}
+          </p>
         {% endif %}
       </div>
       {% if request.user.is_authenticated and track.owner_id == request.user.id %}
@@ -109,16 +106,28 @@
     </header>
 
     {% if stops %}
-      <section class="mt-5" aria-label="The stops, in order">
-        <div id="track-path" class="track-path{% if has_notes %} has-notes{% endif %}{% if follow and follow.state == 'following' %} has-skip{% endif %}">
-          <ol class="track-path-stops">
+      <section class="track-rail mt-5" aria-label="The stops, in order">
+        <div class="track-rail-toolbar">
+          <button class="track-rail-shift" type="button" data-shift="-1" aria-label="Previous stops" hidden>
+            {% include "includes/icon.html" with name="arrow-left" %}
+          </button>
+          <button class="track-rail-shift" type="button" data-shift="1" aria-label="Next stops" hidden>
+            {% include "includes/icon.html" with name="arrow-right" %}
+          </button>
+        </div>
+        <div id="track-path" class="track-rail-scroller" tabindex="0">
+          <ol class="track-rail-stops">
             {% for stop in stops %}
-              <li class="track-stop{% if stop.skipped %} is-skipped{% endif %}">
-                <div class="track-stop-stand">
-                  <a class="track-stop-cover" href="{{ stop.url }}" tabindex="-1">{% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors %}</a>
-                </div>
+              <li class="track-stop{% if stop.skipped %} is-skipped{% endif %}{% if stop.finished %} is-done{% endif %}{% if stop.up_next %} is-next{% endif %}">
+                <a class="track-stop-cover" href="{{ stop.url }}" tabindex="-1">
+                  {% if stop.up_next %}
+                    {% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors badge="Up next" %}
+                  {% else %}
+                    {% include "includes/cover.html" with src=stop.cover title=stop.title author=stop.authors %}
+                  {% endif %}
+                </a>
                 <div class="track-stop-copy">
-                  <div class="track-stop-number">{{ forloop.counter }}{% if stop.kind == "movie" %} · Film{% endif %}{% if stop.window %} · {{ stop.window }}{% endif %}{% if stop.up_next %} <span class="badge rounded-pill track-tag">Up next</span>{% endif %}</div>
+                  <div class="track-stop-number">{{ forloop.counter }}{% if stop.kind == "movie" %} · Film{% endif %}{% if stop.window %} · {{ stop.window }}{% endif %}</div>
                   <a class="track-stop-title" href="{{ stop.url }}">{{ stop.title }}</a>
                   <div class="track-stop-byline">{{ stop.authors }}{% if stop.year %} · {{ stop.year }}{% endif %}</div>
                   {% if stop.note %}<p class="track-stop-note">{{ stop.note }}</p>{% endif %}
@@ -143,5 +152,5 @@
   </div>
 {% endblock %}
 {% block extra_body %}
-  <script src="{% static 'js/track-path.js' %}"></script>
+  <script src="{% static 'js/track-rail.js' %}"></script>
 {% endblock %}

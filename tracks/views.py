@@ -76,6 +76,7 @@ def detail(request, slug: str):
                 "year": year,
                 "cover": card.cover,
                 "url": url,
+                "id": stop.id,
                 "slug": card.slug,
                 "kind": skip_url,
                 "note": stop.note,
@@ -90,7 +91,7 @@ def detail(request, slug: str):
         oldest = min(years, key=lambda card: card.year)
         newest = max(years, key=lambda card: card.year)
         span = f"{_year_label(oldest)} – {_year_label(newest)}"
-    next_stop = next((stop for stop in stops if stop["up_next"]), None)
+    next_stop = next((stop for stop in stops if nxt and stop["id"] == nxt.id), None)
     book_count = sum(1 for stop in stops if stop["kind"] == "book")
     movie_count = sum(1 for stop in stops if stop["kind"] == "movie")
     return render(
@@ -104,7 +105,6 @@ def detail(request, slug: str):
             "total": total or len(stops),
             "span": span,
             "next_stop": next_stop,
-            "has_notes": any(stop["note"] for stop in stops),
             "finished_count": sum(1 for stop in stops if stop["finished"]),
             "book_count": book_count,
             "movie_count": movie_count,

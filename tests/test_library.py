@@ -307,6 +307,7 @@ def test_a_track_page_is_a_shelf_and_a_path(client, book):
     assert "Start this track" in body
     assert "Save for later" in body
     assert "track-path" in body
+    assert "track-rail-scroller" in body
     assert "Pride and Prejudice" in body
     assert "Kilometre by kilometre." in body
     assert "cycling" in body
@@ -449,7 +450,8 @@ def test_discover_is_one_page_and_a_book_opens_from_it(client, book):
 
     detail = client.get(reverse("catalogue:book", args=[book.slug])).content.decode()
     assert "First published 1813" in detail
-    assert "Languages and editions" in detail
+    assert 'id="editions"' in detail
+    assert "English" in detail
     assert "Want to read" in detail
 
     quick = client.get(reverse("catalogue:quick", args=[book.slug])).content.decode()
