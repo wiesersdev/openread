@@ -70,14 +70,6 @@ def _stop_cover(stop) -> str:
     return _cover_url(stop.work)
 
 
-def _excerpt(text: str, length: int = 280) -> str:
-    words = (text or "").strip()
-    if len(words) <= length:
-        return words
-    cut = words.rfind(" ", 0, length)
-    return f"{words[: cut if cut > 0 else length]}…"
-
-
 def _fan(track, width: int):
     """Covers for a shelf: the same width on every track, overlapping enough to fit."""
     stops = list(track.stops.all())
@@ -141,14 +133,12 @@ def track_row(track):
     }
 
 
-@register.inclusion_tag("includes/track_card.html")
-def track_card(track, showcase=False, status="", progress=""):
-    """The track card from openread.cloud: covers on a shelf, then why the track exists."""
-    covers, overlap, spread, total = _fan(track, 26)
+def _track_card_media(track):
     stops = list(track.stops.all())
-    years = []
     book_count = sum(1 for stop in stops if stop.work_id)
     movie_count = sum(1 for stop in stops if stop.movie_id)
+    total = len(stops)
+    years = []
     for stop in stops:
         year = stop.movie.year if stop.movie_id else (stop.work.year if stop.work_id else None)
         if year is not None:
@@ -160,26 +150,33 @@ def track_card(track, showcase=False, status="", progress=""):
         if year_from is not None and year_to is not None and total > 1
         else ""
     )
-    description = track.description or ""
-    tagline = track.tagline or ""
+    if movie_count and book_count:
+        count = f"{total} items"
+    elif movie_count:
+        count = f"{movie_count} movie{'s' if movie_count != 1 else ''}"
+    else:
+        count = f"{total} book{'s' if total != 1 else ''}"
     return {
-        "track": track,
-        "covers": covers,
-        "more": max(total - 10, 0),
-        "overlap": f"{overlap:.3f}",
-        "spread": f"{spread:.3f}",
-        "cover_width": 26,
-        "total": total,
+        "covers": [_stop_cover(stop) for stop in stops[:3]],
+        "more": max(total - 3, 0),
         "book_count": book_count,
         "movie_count": movie_count,
+        "count": count,
         "span": span,
+        "tagline": track.tagline or "",
+        "backdrop": for_track(track),
+    }
+
+
+@register.inclusion_tag("includes/track_card.html")
+def track_card(track, showcase=False, status="", progress=""):
+    """A poster card: three covers, then title, tagline, and media on the card."""
+    return {
+        "track": track,
         "showcase": showcase,
         "status": status,
         "progress": progress,
-        "tags": list(track.tags or [])[:3],
-        "backdrop": for_track(track),
-        "tagline": tagline,
-        "why": _excerpt(description) if description and description != tagline else "",
+        **_track_card_media(track),
     }
 
 

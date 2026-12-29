@@ -28,11 +28,9 @@
           {% endfor %}
         </div>
       {% endif %}
-      <div class="row g-4 text-start justify-content-center">
+      <div class="track-grid text-start">
         {% for track in tracks %}
-          <div class="md:col-6 lg:col-4">
-            {% track_card track showcase=True %}
-          </div>
+          {% track_card track showcase=True %}
         {% endfor %}
       </div>
     </div>

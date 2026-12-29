@@ -52,9 +52,9 @@
         {% include "bookshelf/_books.html" with cards=owned empty="You haven't marked a copy as yours." section="shelf-owned" %}
       {% else %}
         {% if shelf_tracks %}
-          <div class="row g-4">
+          <div class="track-grid">
             {% for row in shelf_tracks %}
-              <div class="md:col-6 lg:col-4">{% track_card row.track status=row.status progress=row.progress %}</div>
+              {% track_card row.track status=row.status progress=row.progress %}
             {% endfor %}
           </div>
         {% endif %}

@@ -1,44 +1,28 @@
-{% load openread %}
-<article class="card track-card h-100 overflow-hidden">
-  {% track_shelf track %}
-  <div class="card-body track-card-body d-flex flex-column">
-    {% if status %}
-      <div class="text-uppercase fw-semibold fg-3 track-card-kicker">{{ status }}</div>
-    {% elif not book_count and not movie_count %}
-      <div class="text-uppercase fw-semibold fg-3 track-card-kicker">Track</div>
-    {% endif %}
-    <h3 class="track-card-title fw-bold lh-sm">
-      <a class="stretched-link link-body-emphasis text-decoration-none" href="{{ track.get_absolute_url }}">{{ track.title }}</a>
-    </h3>
-    {% if tags %}
-      <div class="d-flex flex-wrap gap-1">
-        {% for tag in tags %}
-          <span class="badge rounded-pill track-card-tag">{{ tag }}</span>
-        {% endfor %}
-      </div>
-    {% endif %}
-    {% if tagline or why %}
-      <div>
-        <div class="text-uppercase fw-semibold fg-3 mb-1 track-card-kicker">Why this track</div>
-        {% if tagline %}<p class="fw-medium lh-sm mb-1 track-card-text">{{ tagline }}</p>{% endif %}
-        {% if why %}<p class="track-card-why fg-3 lh-sm mb-0 track-card-text">{{ why }}</p>{% endif %}
-      </div>
-    {% endif %}
-    <div class="fg-3 mt-auto border-top track-card-text track-card-foot">
-      <div class="d-flex align-items-center gap-2">
-        <span class="me-auto media-meta justify-content-start">
-          {% if book_count or movie_count %}
-            <span class="media-kinds">
-              {% if book_count %}{% include "includes/media_kind.html" with kind="book" %}{% endif %}
-              {% if movie_count %}{% include "includes/media_kind.html" with kind="movie" %}{% endif %}
-            </span>
-          {% endif %}
-          <span>{% if progress %}{{ progress }}{% elif movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}{% if span %} · {{ span }}{% endif %}</span>
-        </span>
-        {% if showcase %}
-          <a class="track-card-details position-relative fw-medium text-decoration-none" style="z-index: 2;" href="{{ track.get_absolute_url }}">Details →<span class="visually-hidden">: {{ track.title }}</span></a>
+<a class="track-card text-decoration-none" href="{{ track.get_absolute_url }}">
+  <span class="track-card-art track-backdrop track-backdrop-{{ backdrop }}"{% if backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
+    {% if status %}<span class="track-card-status">{{ status }}</span>{% endif %}
+    {% for cover in covers %}
+      <span class="track-card-cover" style="z-index: {{ forloop.counter }}">
+        {% if cover %}
+          <img src="{{ cover }}" alt="" crossorigin="anonymous">
+        {% else %}
+          <span></span>
         {% endif %}
-      </div>
-    </div>
-  </div>
-</article>
+      </span>
+    {% empty %}
+      <span class="track-card-empty">Track</span>
+    {% endfor %}
+    {% if more %}<span class="track-card-extra">{{ more }} more</span>{% endif %}
+    <span class="track-card-foot media-meta">
+      {% if book_count or movie_count %}
+        <span class="media-kinds">
+          {% if book_count %}{% include "includes/media_kind.html" with kind="book" %}{% endif %}
+          {% if movie_count %}{% include "includes/media_kind.html" with kind="movie" %}{% endif %}
+        </span>
+      {% endif %}
+      <span>{% if progress %}{{ progress }}{% else %}{{ count }}{% endif %}{% if span %} · {{ span }}{% endif %}</span>
+    </span>
+  </span>
+  <span class="track-card-title">{{ track.title }}</span>
+  <span class="track-card-meta">{{ tagline }}</span>
+</a>
