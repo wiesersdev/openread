@@ -40,7 +40,7 @@
       </button>
       {% include "includes/theme_switcher.html" %}
       {% if request.user.is_authenticated %}
-        <div class="d-none md:d-block">
+        <div>
           <button class="btn-icon" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">
             <span class="avatar theme-primary">
               {% if request.user.photo %}
@@ -57,9 +57,9 @@
           {% include "includes/account_menu.html" %}
         </div>
       {% else %}
-        <div class="hstack gap-2 flex-grow-0 align-items-center d-none md:d-flex">
+        <div class="hstack gap-2 flex-grow-0 align-items-center">
           <a class="btn-outline theme-secondary btn-sm" href="{% url 'account_login' %}">Log in</a>
-          <a class="btn-solid btn-styled theme-primary btn-sm" href="{% url 'account_signup' %}">Sign up</a>
+          <a class="btn-solid btn-styled theme-primary btn-sm d-none md:d-inline-flex" href="{% url 'account_signup' %}">Sign up</a>
         </div>
       {% endif %}
     </div>
@@ -74,28 +74,4 @@
     {% include "includes/icon.html" with name="book" %}
     Shelf
   </a>
-  {% if request.user.is_authenticated %}
-    <div class="app-tab-account">
-      <button class="app-tab {% if request.path|slice:':9' == '/readers/' or request.path|slice:':9' == '/account/' or request.path|slice:':10' == '/messages/' %}active{% endif %}" type="button" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false">
-        <span class="avatar theme-primary">
-          {% if request.user.photo %}
-            <img class="avatar-img" src="{{ request.user.photo.url }}" alt="">
-          {% else %}
-            {{ request.user.initials }}
-          {% endif %}
-          {% if unread_messages %}
-            <span class="avatar-status status-message" role="img" aria-label="New message"></span>
-          {% endif %}
-        </span>
-        Account
-        <span class="visually-hidden">Account menu</span>
-      </button>
-      {% include "includes/account_menu.html" %}
-    </div>
-  {% else %}
-    <a class="app-tab {% if request.path|slice:':10' == '/accounts/' %}active{% endif %}" href="{% url 'account_login' %}" {% if request.path|slice:':10' == '/accounts/' %}aria-current="page"{% endif %}>
-      {% include "includes/icon.html" with name="person" %}
-      Account
-    </a>
-  {% endif %}
 </nav>

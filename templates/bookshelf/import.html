@@ -1,15 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Import your books · OpenRead{% endblock %}
+{% block title %}Import your shelf · OpenRead{% endblock %}
 {% block content %}
   <div class="container py-5">
     {% if welcome %}{% include "includes/setup_steps.html" with step="import" %}{% endif %}
     <header class="text-center mb-4">
-      <h1 class="fs-3xl fw-bold">Import your books</h1>
-      <p class="fg-2 mx-auto" style="max-width: 36rem;">{% if welcome %}Already keep track of your reading on Goodreads or The StoryGraph? The books we have on OpenRead go straight onto your shelf.{% else %}Bring the books you keep on Goodreads or The StoryGraph to your shelf. You can do it again whenever you like.{% endif %}</p>
+      <h1 class="fs-3xl fw-bold">Import your shelf</h1>
+      <p class="fg-2 mx-auto" style="max-width: 36rem;">{% if welcome %}Already keep track of books or movies somewhere else? The titles we have on OpenRead go straight onto your shelf.{% else %}Bring books from Goodreads or The StoryGraph, and movies from Letterboxd. You can do it again whenever you like.{% endif %}</p>
+      {% if not welcome %}
+        <p class="small fg-3 mt-2 mb-0"><a href="{% url 'accounts:settings' %}">Back to settings</a></p>
+      {% endif %}
     </header>
     <div class="mx-auto" style="max-width: 36rem;">
       {% if matched is not None %}
-        <p class="fs-lg">Your export has books on OpenRead. <strong>{{ matched|length }}</strong> of them {{ matched|length|pluralize:"is,are" }} here.</p>
+        <p class="fs-lg">Your export has titles on OpenRead. <strong>{{ matched|length }}</strong> of them {{ matched|length|pluralize:"is,are" }} here.</p>
         {% if groups %}
           <ul class="list-unstyled d-grid gap-3 mb-3">
             {% for group in groups %}
@@ -27,19 +30,19 @@
             <input type="hidden" name="confirm" value="1">
             <div class="form-field mb-3">
               <input class="check" type="checkbox" name="replace" value="1" id="replace">
-              <label for="replace">Use {{ source.name }} for books you've already marked differently here</label>
+              <label for="replace">Use {{ source.name }} for titles you've already marked differently here</label>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3">
-              <button class="btn-solid btn-styled theme-primary py-2 px-4" type="submit">Import {{ matched|length }} book{{ matched|length|pluralize }}</button>
+              <button class="btn-solid btn-styled theme-primary py-2 px-4" type="submit">Import {{ matched|length }} title{{ matched|length|pluralize }}</button>
               <a class="btn-text" href="?source={{ source_key }}">Choose another file</a>
               {% if welcome %}<button class="btn-text" type="submit" name="skip" value="1" form="import-skip">Skip for now</button>{% endif %}
             </div>
           </form>
         {% else %}
-          <p>None of those books are in the catalogue yet. You can <a href="{% url 'suggestions:suggest' %}">suggest one</a>.</p>
+          <p>None of those titles are in the catalogue yet. You can <a href="{% url 'suggestions:suggest' %}">suggest one</a>.</p>
         {% endif %}
         {% if missing %}
-          <p class="small fg-3 mt-3">{{ missing|length }} book{{ missing|length|pluralize }} {{ missing|length|pluralize:"isn't,aren't" }} on OpenRead yet.</p>
+          <p class="small fg-3 mt-3">{{ missing|length }} title{{ missing|length|pluralize }} {{ missing|length|pluralize:"isn't,aren't" }} on OpenRead yet.</p>
           <ul class="small fg-3">
             {% for row in missing %}
               <li>{{ row.title }}{% if row.author %}, {{ row.author }}{% endif %}</li>
@@ -57,8 +60,8 @@
           {% csrf_token %}
           <input type="hidden" name="source" value="{{ source_key }}">
           <label class="form-label" for="export">Your export from {{ source.name }}</label>
-          <input class="form-control" id="export" type="file" name="export" accept=".csv,text/csv" required>
-          <div class="form-text">The file stays with this upload. Only the books we have on OpenRead are saved.</div>
+          <input class="form-control" id="export" type="file" name="export" accept="{{ source.accept }}" required>
+          <div class="form-text">The file stays with this upload. Only the titles we have on OpenRead are saved.</div>
           <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
             <button class="btn-solid btn-styled theme-primary py-2 px-4" type="submit">Read the file</button>
             <a class="btn-text" href="{% if welcome %}{% url 'accounts:welcome_import' %}{% else %}{% url 'bookshelf:import' %}{% endif %}">Import from another site</a>
@@ -66,14 +69,17 @@
           </div>
         </form>
       {% else %}
-        <p>Where do you keep track of your reading now?</p>
-        <div class="row g-2">
-          {% for key, item in sources.items %}
-            <div class="sm:col-6">
-              <a class="btn-outline theme-primary btn-lg w-100" href="?source={{ key }}">{{ item.name }}</a>
-            </div>
-          {% endfor %}
-        </div>
+        <p>Where do you keep track now?</p>
+        {% for group in source_groups %}
+          <h2 class="h6 mt-4 mb-2">{{ group.name }}</h2>
+          <div class="row g-2">
+            {% for key, item in group.sources %}
+              <div class="sm:col-6">
+                <a class="btn-outline theme-primary btn-lg w-100" href="?source={{ key }}">{{ item.name }}</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
         {% if welcome %}
           <form class="mt-4" method="post">
             {% csrf_token %}

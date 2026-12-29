@@ -128,13 +128,9 @@ fieldset > div:has(> div > label > input[type="checkbox"]) label {
   background-color: rgb(0 0 0 / 0.9);
 }
 
-.app-tab,
-.app-tab-account {
-  flex: 1 1 0;
-}
-
 .app-tab {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -151,29 +147,9 @@ fieldset > div:has(> div > label > input[type="checkbox"]) label {
   text-decoration: none;
 }
 
-.app-tab .bi,
-.app-tab .avatar {
+.app-tab .bi {
   width: 1.25rem;
   height: 1.25rem;
-}
-
-.app-tab .avatar {
-  --bs-avatar-size: 1.25rem;
-  font-size: 0.55rem;
-}
-
-.app-tab-account {
-  position: relative;
-  display: flex;
-}
-
-.app-tabs .menu {
-  z-index: 1090;
-}
-
-.app-tab-account .menu {
-  /* Popper pins the menu with left, so shift it in from the screen edge. */
-  translate: calc(var(--bs-gutter-x, 1.5rem) * -0.5) 0;
 }
 
 .app-tab:hover,
@@ -248,6 +224,14 @@ footer .footer-brand:hover {
 
 .page-discover .discover-elsewhere {
   margin-inline: 0;
+}
+
+.contribute-card {
+  margin-top: 3rem;
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 1rem;
 }
 
 .book-page {
@@ -1987,6 +1971,68 @@ body:has(> .site-top) #flash {
 
 .site-main > main {
   flex: 1 1 auto;
+}
+
+.settings-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.settings-photo input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.settings-photo-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.settings-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.settings-subject {
+  position: relative;
+  cursor: pointer;
+}
+
+.settings-subject input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.settings-subject span {
+  display: inline-block;
+  padding: 0.35em 0.8em;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 50rem;
+  background: var(--bs-bg-body);
+  color: var(--bs-fg-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.settings-subject:has(input:checked) span {
+  background: var(--bs-primary-bg);
+  border-color: var(--bs-primary-bg);
+  color: var(--bs-primary-contrast);
+}
+
+.settings-subject:has(input:focus-visible) span {
+  outline: 2px solid var(--bs-primary-focus-ring);
+  outline-offset: 2px;
 }
 
 @media (width < 768px) {

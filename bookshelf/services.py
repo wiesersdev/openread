@@ -91,3 +91,20 @@ def import_statuses(*, user, rows: list[tuple[Work, str]], replace: bool) -> dic
         else:
             replaced += 1
     return {"added": added, "replaced": replaced, "kept": kept}
+
+
+@transaction.atomic
+def import_watches(*, user, rows: list[tuple[Movie, str]], replace: bool) -> dict[str, int]:
+    """Apply matched movie export rows. Existing statuses stay unless replace is set."""
+    added = replaced = kept = 0
+    for movie, status in rows:
+        existing = Watch.objects.filter(user=user, movie=movie).first()
+        if existing is not None and not replace:
+            kept += 1
+            continue
+        watch_set(user=user, movie=movie, status=status)
+        if existing is None:
+            added += 1
+        else:
+            replaced += 1
+    return {"added": added, "replaced": replaced, "kept": kept}

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Suggest a book · OpenRead{% endblock %}
+{% block title %}Suggest a book or movie · OpenRead{% endblock %}
 {% block content %}
   <div class="container py-4">
     <div class="row justify-content-center">
       <div class="lg:col-7">
         <div class="card card-body">
-          <h1 class="h3">Suggest a book</h1>
-          <p>Tell us about a book that should be in the catalogue. An admin reads every suggestion.</p>
-          <form method="post">
+          <h1 class="h3">Suggest a book or movie</h1>
+          <p>Tell us about a title that should be in the catalogue. An admin reads every suggestion. If it is already on Open Library or Wikidata, you can also add it from Discover.</p>
+          <form method="post" data-suggest-form>
             {% csrf_token %}
             {% include "includes/fields.html" %}
             <button class="btn-solid btn-styled theme-primary" type="submit">Send suggestion</button>
@@ -16,4 +16,24 @@
       </div>
     </div>
   </div>
+  <script>
+    (() => {
+      const form = document.querySelector("[data-suggest-form]");
+      if (!form) return;
+      const kind = form.querySelector("#id_kind");
+      const author = form.querySelector("#id_author");
+      const authorLabel = form.querySelector("label[for='id_author']");
+      const bookOnly = ["id_difficulty", "id_ol_work"].map((id) => form.querySelector("#" + id)?.closest(".form-field"));
+      const sync = () => {
+        const movie = kind && kind.value === "movie";
+        if (authorLabel) authorLabel.textContent = movie ? "Director" : "Author";
+        if (author) author.required = !movie;
+        bookOnly.forEach((field) => {
+          if (field) field.hidden = movie;
+        });
+      };
+      kind?.addEventListener("change", sync);
+      sync();
+    })();
+  </script>
 {% endblock %}

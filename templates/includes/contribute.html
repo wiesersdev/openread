@@ -1,0 +1,17 @@
+<aside class="contribute-card" aria-labelledby="contribute-heading">
+  <h2 class="h5 mb-2" id="contribute-heading">{% if query %}Can't find what you're after?{% else %}Add to OpenRead{% endif %}</h2>
+  <p class="fg-2 mb-3">Suggest a book or movie, put together a track of your own, or bring your shelf from another site.</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    {% if request.user.is_authenticated %}
+      <a class="btn-solid btn-styled theme-primary" href="{% url 'suggestions:suggest' %}{% if query %}?title={{ query|urlencode }}{% endif %}">Suggest a title</a>
+      <form method="post" action="{% url 'tracks:create' %}">
+        {% csrf_token %}
+        <button class="btn-outline theme-primary" type="submit">Create a track</button>
+      </form>
+      <a class="btn-outline theme-secondary" href="{% url 'bookshelf:import' %}">Import your shelf</a>
+    {% else %}
+      <a class="btn-solid btn-styled theme-primary" href="{% url 'account_signup' %}">Sign up to suggest a title</a>
+      <a class="btn-outline theme-primary" href="{% url 'account_signup' %}">Create a track</a>
+    {% endif %}
+  </div>
+</aside>

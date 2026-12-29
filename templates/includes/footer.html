@@ -7,6 +7,11 @@
     </a>
     <p class="mb-0" style="max-width: 24rem;">Tracks through a subject, and a shelf for what you want, are in, and have finished.</p>
     <ul class="list-unstyled d-flex flex-wrap justify-content-center column-gap-4 row-gap-2 mb-0">
+      {% if request.user.is_authenticated %}
+        <li><a href="{% url 'tracks:create' %}">Create a track</a></li>
+        <li><a href="{% url 'suggestions:suggest' %}">Suggest a title</a></li>
+        <li><a href="{% url 'bookshelf:import' %}">Import your shelf</a></li>
+      {% endif %}
       <li><a href="{% url 'terms' %}">Terms and conditions</a></li>
       <li><a href="{% url 'privacy' %}">Privacy</a></li>
       <li><a href="https://github.com/jerwieser/openread" target="_blank" rel="noopener noreferrer">Source code</a></li>

@@ -5,7 +5,14 @@
   <div class="container py-5">
     <header class="text-center mx-auto mb-4" style="max-width: 36rem;">
       <h1 class="fs-2xl fw-bold mb-2">Shelf</h1>
-      <p class="fg-2 mb-0">What you're reading and watching, what you want next, and the tracks you keep.</p>
+      <p class="fg-2 mb-3">What you're reading and watching, what you want next, and the tracks you keep.</p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <form method="post" action="{% url 'tracks:create' %}">
+          {% csrf_token %}
+          <button class="btn-outline theme-primary btn-sm" type="submit">Create a track</button>
+        </form>
+        <a class="btn-outline theme-secondary btn-sm" href="{% url 'suggestions:suggest' %}">Suggest a title</a>
+      </div>
     </header>
     {% partialdef bookshelf-body inline %}
     <div id="bookshelf-body" hx-sync="this:replace">
@@ -59,8 +66,7 @@
           </div>
         {% endif %}
         {% if not shelf_tracks %}
-          <p class="text-center fg-2">You aren't keeping a track yet. <a href="{% url 'discover' %}?view=tracks">Find one</a>, or <button class="btn-text p-0" type="submit" form="shelf-create-track">create your own</button>.</p>
-          <form id="shelf-create-track" method="post" action="{% url 'tracks:create' %}" hidden>{% csrf_token %}</form>
+          <p class="text-center fg-2">You aren't keeping a track yet. <a href="{% url 'discover' %}?view=tracks">Find one</a>, or <a href="{% url 'tracks:create' %}">create your own</a>.</p>
         {% endif %}
       {% endif %}
       </div>

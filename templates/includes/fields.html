@@ -28,6 +28,49 @@
   {% elif field.name == "image" %}
   {% elif field.field.widget.input_type == "hidden" %}
     {{ field }}
+  {% elif field.name == "photo" %}
+    <div class="settings-photo mb-4">
+      <span class="avatar theme-primary" style="--bs-avatar-size: 4.5rem;">
+        {% if request.user.photo %}
+          <img class="avatar-img" src="{{ request.user.photo.url }}" alt="">
+        {% else %}
+          {{ request.user.initials }}
+        {% endif %}
+      </span>
+      <div>
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <label class="btn-outline theme-secondary btn-sm mb-0" for="{{ field.id_for_label }}">{% if request.user.photo %}Replace photo{% else %}Choose a photo{% endif %}</label>
+          {{ field }}
+          {% if form.clear_photo %}
+            <label class="settings-photo-clear mb-0">
+              {{ form.clear_photo }}
+              {{ form.clear_photo.label }}
+            </label>
+          {% endif %}
+        </div>
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        {% if form.clear_photo %}
+          {% for error in form.clear_photo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  {% elif field.name == "clear_photo" %}
+  {% elif field.name == "study_fields" %}
+    <fieldset class="mb-3">
+      <legend class="form-label fs-6 mb-1">{{ field.label }}</legend>
+      {% if field.help_text %}<div class="form-text mb-2">{{ field.help_text }}</div>{% endif %}
+      <div class="settings-subjects">
+        {% for choice in field %}
+          <label class="settings-subject">
+            {{ choice.tag }}
+            <span>{{ choice.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </fieldset>
   {% elif field.field.widget.allow_multiple_selected %}
     <fieldset class="mb-3">
       <legend class="form-label fs-6 mb-2">{{ field.label }}</legend>
