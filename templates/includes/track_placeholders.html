@@ -1,21 +1,13 @@
 {% if headed %}<h2 class="h5 text-center" data-placeholder-heading aria-hidden="true">&nbsp;</h2>{% endif %}
-<div class="row g-4" aria-busy="true" aria-label="Loading tracks">
-  {% for _ in "123456" %}
+<div class="track-grid" aria-busy="true" aria-label="Loading tracks">
+  {% for _ in "123456789012" %}
     {% if full or forloop.counter <= count %}
-      <div class="md:col-6 lg:col-4" data-placeholder-item>
-        <article class="card track-card h-100 overflow-hidden placeholder-glow">
-          <div class="track-card-band track-card-pending">
-            <span class="spinner-border" role="status">
-              <span class="visually-hidden">Loading</span>
-            </span>
-          </div>
-          <div class="card-body track-card-body">
-            <span class="placeholder col-4 placeholder-sm d-block"></span>
-            <span class="placeholder col-8 d-block"></span>
-            <span class="placeholder col-11 placeholder-sm d-block"></span>
-            <span class="placeholder col-6 placeholder-sm d-block"></span>
-          </div>
-        </article>
+      <div class="track-card" data-placeholder-item>
+        <div class="track-card-art track-card-pending">
+          <span class="spinner-border" role="status">
+            <span class="visually-hidden">Loading</span>
+          </span>
+        </div>
       </div>
     {% endif %}
   {% endfor %}

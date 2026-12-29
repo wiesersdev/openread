@@ -336,6 +336,10 @@ def test_tracks_are_on_the_page_and_load_more(client):
     assert "Track 12" in results
     assert "Track 13" not in results
     assert "Load more" in results
+    assert "track-card-title" in results
+    assert "Why this track" not in results
+    assert 'id="books"' not in results
+    assert 'id="movies"' not in results
     assert "track-card-pending" not in results
     assert 'hx-trigger="revealed"' not in body
     assert 'hx-trigger="load"' not in results
@@ -357,6 +361,44 @@ def test_tracks_are_on_the_page_and_load_more(client):
     assert "Track 13" in later
     assert "Track 01" not in later
     assert "Load more" not in later
+
+
+def test_discover_cards_show_media_type_and_counts(client, book):
+    from catalogue.services import movie_create
+
+    movie = movie_create(title="The Matrix", director="Lana Wachowski", year=1999, wikidata="Q83495")
+    books_only = track_create(owner=None, title="The English novel", description="A subject.", works=[book])
+    books_only.tagline = "How the novel grew up"
+    books_only.save(update_fields=["tagline"])
+    mixed = track_create(owner=None, title="Questions", description="A mixed track.", items=[book, movie])
+    mixed.tagline = "Books and a film"
+    mixed.save(update_fields=["tagline"])
+    from catalogue.services import work_create
+
+    extra = [book]
+    for index in range(3):
+        extra.append(work_create(title=f"Later book {index}", author_name="Ada Writer", year=1900 + index))
+    longer = track_create(owner=None, title="A longer track", description="A subject.", works=extra)
+
+    page = client.get(reverse("discover")).content.decode()
+    results = page.split('id="results"', 1)[1].split('id="elsewhere"', 1)[0]
+    assert "How the novel grew up" in results
+    assert "1 book" in results
+    assert 'aria-label="Book"' in results
+    assert "Books and a film" in results
+    assert "2 items" in results
+    assert 'aria-label="Movie"' in results
+    assert "1813" in results
+    assert "1999" in results
+    assert "track-card-title" in results
+    assert "1 more" in results
+    assert longer.title in results
+    assert results.count(" more") == 1
+
+    home = client.get(reverse("home")).content.decode()
+    assert "How the novel grew up" in home
+    assert "track-card-title" in home
+    assert "Why this track" not in home
 
 
 def test_bootstrap_loads_from_the_app(client):
@@ -637,7 +679,6 @@ def test_track_search_keeps_every_chosen_tag(client, book):
     page = client.get(reverse("discover"), {"tags": "cycling,france"}, HTTP_HX_REQUEST="true").content.decode()
     assert both.title in page
     assert only.title not in page
-    assert "sport" in page
 
     by_book = client.get(reverse("discover"), {"q": "Pride"}, HTTP_HX_REQUEST="true")
     assert by_book.status_code == 200

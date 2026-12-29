@@ -1,10 +1,8 @@
 {% load openread %}
 {% if tracks %}
-  <div class="row g-4{% if page > 1 %} mt-0{% endif %}">
+  <div class="track-grid{% if page > 1 %} track-grid-more{% endif %}">
     {% for track in tracks %}
-      <div class="md:col-6 lg:col-4">
-        {% track_card track %}
-      </div>
+      {% track_card track %}
     {% endfor %}
   </div>
 {% elif page == 1 and not books %}
