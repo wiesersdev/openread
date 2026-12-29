@@ -326,15 +326,15 @@ def test_a_track_page_is_a_shelf_and_a_path(client, book):
 def test_tracks_are_on_the_page_and_load_more(client):
     from tracks.services import track_create
 
-    for number in range(1, 14):
+    for number in range(1, 27):
         track_create(owner=None, title=f"Track {number:02d}", description="A subject.", works=[])
 
     page = client.get(reverse("discover"))
     body = page.content.decode()
     results = body.split('id="results"', 1)[1].split('id="elsewhere"', 1)[0]
     assert "Track 01" in results
-    assert "Track 12" in results
-    assert "Track 13" not in results
+    assert "Track 25" in results
+    assert "Track 26" not in results
     assert "Load more" in results
     assert "track-card-title" in results
     assert "Why this track" not in results
@@ -352,13 +352,13 @@ def test_tracks_are_on_the_page_and_load_more(client):
     swapped = first.content.decode()
     assert "Track 01" in swapped
     assert 'id="placeholder-tracks"' not in swapped
-    assert "Track 12" in swapped
-    assert "Track 13" not in swapped
+    assert "Track 25" in swapped
+    assert "Track 26" not in swapped
     assert "Load more" in swapped
 
     second = client.get(reverse("discover"), {"page": 2}, HTTP_HX_REQUEST="true")
     later = second.content.decode()
-    assert "Track 13" in later
+    assert "Track 26" in later
     assert "Track 01" not in later
     assert "Load more" not in later
 

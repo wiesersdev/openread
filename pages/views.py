@@ -20,7 +20,7 @@ from common.languages import reading_languages
 from tracks.selectors import matching_tracks, public_tracks, tracks_for_cards
 
 FEATURED_TRACKS = ("french-revolution", "tour-de-france", "modern-art")
-TRACK_PAGE = 12
+TRACK_PAGE = 25
 BOOK_MATCHES = 24
 
 
