@@ -15,7 +15,7 @@ Django apps own the tables:
 | --- | --- |
 | accounts | `users` (email login, public `handle`, profile) |
 | catalogue | `authors`, `author_names`, `works`, `work_authors`, `expressions`, `editions`, `movies` |
-| tracks | `tracks`, `track_stops`, `track_translations`, `track_stop_translations`, `track_follows`, `track_skips` |
+| tracks | `tracks`, `track_stops`, `track_translations`, `track_stop_translations`, `track_follows`, `track_skips`, `track_posts` |
 | bookshelf | `readings`, `watches`, `owned_works` |
 | reflections | `reflections` |
 | messaging | `messages` (no sender means the note is from OpenRead) |

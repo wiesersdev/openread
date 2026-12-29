@@ -1,0 +1,24 @@
+{% if post.thread %}
+  <ol class="track-replies list-unstyled">
+    {% for reply in post.thread %}
+      <li class="track-reply-item" id="note-{{ reply.id }}">
+        <p class="track-post-meta mb-1">
+          <a href="{{ reply.user.get_absolute_url }}">{{ reply.user.name }}</a>
+          · {{ reply.created_at|date:"j M Y" }}
+          {% if reply.parent_id != post.id %} · to <a href="{{ reply.parent.user.get_absolute_url }}">{{ reply.parent.user.name }}</a>{% endif %}
+        </p>
+        <div>{{ reply.body|linebreaks }}</div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          {% if request.user.id == reply.user_id or can_moderate %}
+            <form method="post" action="{% url 'tracks:post_delete' track.slug reply.id %}" onsubmit="return confirm('Delete this reply?');">
+              {% csrf_token %}
+              <button class="btn-text theme-danger" type="submit">Delete</button>
+            </form>
+          {% endif %}
+        </div>
+        {% include "tracks/reply_form.html" with post=reply %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endif %}
+{% include "tracks/reply_form.html" %}

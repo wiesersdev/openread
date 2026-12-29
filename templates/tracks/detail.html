@@ -156,8 +156,11 @@
     {% else %}
       <p class="text-center mt-5 track-page-kicker">This track has nothing on it yet.</p>
     {% endif %}
+
+    {% include "tracks/community.html" %}
   </div>
 {% endblock %}
 {% block extra_body %}
   <script src="{% static 'js/track-rail.js' %}"></script>
+  <script src="{% static 'js/track-community.js' %}"></script>
 {% endblock %}

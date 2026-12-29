@@ -1476,6 +1476,80 @@ body:has(> .site-top) #flash {
   text-decoration: none;
 }
 
+.track-community {
+  max-width: 40rem;
+}
+
+.track-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 0.9rem;
+}
+
+.track-posts {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.track-post {
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.track-post:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.track-post-meta,
+.track-post-meta a {
+  color: var(--bs-fg-3);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.track-post-meta a:hover {
+  color: var(--bs-fg-body);
+}
+
+.track-compose {
+  padding-top: 0.25rem;
+}
+
+.track-suggest summary {
+  color: var(--bs-fg-3);
+  cursor: pointer;
+  font-size: 0.9375rem;
+}
+
+.track-suggest summary:hover {
+  color: var(--bs-fg-body);
+}
+
+.track-finding-body {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.track-replies {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.95rem 0 0;
+  padding: 0 0 0 1rem;
+  border-left: 1px solid var(--bs-border-color);
+}
+
+.track-reply summary {
+  color: var(--bs-fg-3);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.track-reply summary:hover {
+  color: var(--bs-fg-body);
+}
+
 .track-rail {
   --track-gap: 0.9rem;
   --track-peek: 2.5;

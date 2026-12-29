@@ -1,0 +1,18 @@
+{% if books or movies %}
+  <ul class="list-unstyled mb-0">
+    {% for card in books %}
+      <li class="d-flex justify-content-between align-items-center gap-2 py-1">
+        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }}</span> {% include "includes/media_kind.html" with kind="book" %}</span>
+        <button class="btn-subtle theme-primary btn-sm pick-proposal" type="button" data-token="book:{{ card.slug }}" data-title="{{ card.title }}">Choose</button>
+      </li>
+    {% endfor %}
+    {% for card in movies %}
+      <li class="d-flex justify-content-between align-items-center gap-2 py-1">
+        <span>{{ card.title }} <span class="fg-3 small">{{ card.authors }}</span> {% include "includes/media_kind.html" with kind="movie" %}</span>
+        <button class="btn-subtle theme-primary btn-sm pick-proposal" type="button" data-token="movie:{{ card.slug }}" data-title="{{ card.title }}">Choose</button>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="fg-3 mb-0">No books or movies match that.</p>
+{% endif %}

@@ -4,7 +4,7 @@ from django.db.models import Count, Exists, Func, OuterRef, Prefetch, Q, TextFie
 
 from catalogue.models import Author, Edition, Expression, Work
 from catalogue.selectors import search_tsquery, works_for_cards
-from tracks.models import Track, TrackFollow, TrackSkip, TrackStop
+from tracks.models import Track, TrackFollow, TrackPost, TrackSkip, TrackStop
 
 
 def public_tracks():
@@ -146,6 +146,53 @@ def skipped_keys(*, user, track: Track) -> set[tuple[str, int]]:
         if movie_id:
             keys.add(("movie", movie_id))
     return keys
+
+
+def follows_in(*, track: Track, states: list[str]):
+    return TrackFollow.objects.filter(track=track, state__in=states).select_related("user").order_by("-updated_at")
+
+
+def posts_for(*, track: Track):
+    posts = list(
+        TrackPost.objects.filter(track=track)
+        .select_related("user", "work", "movie", "target_work", "target_movie", "parent", "parent__user")
+        .order_by("created_at")
+    )
+    children: dict[int, list[TrackPost]] = {}
+    roots = []
+    for post in posts:
+        if post.parent_id is None:
+            roots.append(post)
+        else:
+            children.setdefault(post.parent_id, []).append(post)
+    for root in roots:
+        root.thread = _thread(root.id, children)
+    roots.reverse()
+    return roots
+
+
+def thread_for(*, post: TrackPost) -> list[TrackPost]:
+    posts = list(
+        TrackPost.objects.filter(track_id=post.track_id)
+        .select_related("user", "parent", "parent__user")
+        .order_by("created_at")
+    )
+    children: dict[int, list[TrackPost]] = {}
+    for row in posts:
+        if row.parent_id is not None:
+            children.setdefault(row.parent_id, []).append(row)
+    return _thread(post.thread_root().id, children)
+
+
+def _thread(root_id: int, children: dict[int, list[TrackPost]]) -> list[TrackPost]:
+    found = []
+    queue = list(children.get(root_id, []))
+    while queue:
+        post = queue.pop(0)
+        found.append(post)
+        queue.extend(children.get(post.id, []))
+    found.sort(key=lambda row: (row.created_at, row.id))
+    return found
 
 
 def skipped_ids(*, user, track: Track) -> set[int]:
