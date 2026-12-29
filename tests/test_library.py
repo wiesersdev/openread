@@ -301,6 +301,7 @@ def test_a_book_swap_does_not_load_every_edition(client, book):
 
 
 def test_a_track_page_is_a_shelf_and_a_path(client, book):
+    _with_cover(book)
     track = track_create(owner=None, title="The Tour", description="A race.", works=[book])
     track.tagline = "Three weeks"
     track.tags = ["cycling"]
@@ -321,6 +322,7 @@ def test_a_track_page_is_a_shelf_and_a_path(client, book):
     assert "cycling" in body
     assert 'aria-label="Book"' in body
     assert "media-kinds" in body
+    assert 'crossorigin="anonymous"' in body
 
 
 def test_tracks_are_on_the_page_and_load_more(client):
@@ -366,6 +368,7 @@ def test_tracks_are_on_the_page_and_load_more(client):
 def test_discover_cards_show_media_type_and_counts(client, book):
     from catalogue.services import movie_create
 
+    _with_cover(book)
     movie = movie_create(title="The Matrix", director="Lana Wachowski", year=1999, wikidata="Q83495")
     books_only = track_create(owner=None, title="The English novel", description="A subject.", works=[book])
     books_only.tagline = "How the novel grew up"
@@ -394,11 +397,13 @@ def test_discover_cards_show_media_type_and_counts(client, book):
     assert "1 more" in results
     assert longer.title in results
     assert results.count(" more") == 1
+    assert 'crossorigin="anonymous"' in results
 
     home = client.get(reverse("home")).content.decode()
     assert "How the novel grew up" in home
     assert "track-card-title" in home
     assert "Why this track" not in home
+    assert 'crossorigin="anonymous"' in home
 
 
 def test_bootstrap_loads_from_the_app(client):
