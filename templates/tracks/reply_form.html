@@ -1,0 +1,16 @@
+{% if request.user.is_authenticated %}
+  <details class="track-reply mt-2"{% if reply_to == post.id %} open{% endif %}>
+    <summary>Reply</summary>
+    <form class="mt-2" method="post" action="{% url 'tracks:reply' track.slug post.id %}">
+      {% csrf_token %}
+      <div class="mb-2 form-field">
+        <label class="visually-hidden" for="reply-{{ post.id }}">Reply</label>
+        <textarea class="form-control" id="reply-{{ post.id }}" name="body" rows="2" placeholder="Reply" required>{% if reply_to == post.id %}{{ reply_form.body.value|default:"" }}{% endif %}</textarea>
+        {% if reply_to == post.id %}
+          {% for error in reply_form.body.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        {% endif %}
+      </div>
+      <button class="btn-solid btn-styled theme-primary btn-sm" type="submit">Reply</button>
+    </form>
+  </details>
+{% endif %}

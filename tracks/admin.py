@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from tracks.models import Track, TrackFollow, TrackStop
+from tracks.models import Track, TrackFollow, TrackPost, TrackStop
 
 
 class TrackStopInline(admin.TabularInline):
@@ -23,3 +23,11 @@ class TrackFollowAdmin(admin.ModelAdmin):
     list_display = ("user", "track", "state")
     list_filter = ("state",)
     autocomplete_fields = ("user", "track")
+
+
+@admin.register(TrackPost)
+class TrackPostAdmin(admin.ModelAdmin):
+    list_display = ("track", "user", "parent", "action", "status", "created_at")
+    list_filter = ("action", "status")
+    search_fields = ("title", "body", "track__title", "user__name")
+    autocomplete_fields = ("user", "track", "parent", "work", "movie", "target_work", "target_movie")

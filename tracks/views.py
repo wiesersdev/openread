@@ -10,9 +10,21 @@ from catalogue.selectors import present_movie, present_works, search_movies, sea
 from common.http import login_required
 from common.languages import reading_languages
 from tracks.backdrops import for_track
-from tracks.forms import FollowForm, SkipForm, TrackForm
-from tracks.models import Track, TrackFollow
-from tracks.selectors import follow_for, ordered_stops, progress_for, skipped_keys, stop_token, track_with_stops
+from tracks.community import can_moderate, note_create, suggestion_decide
+from tracks.community import post_delete as delete_post
+from tracks.forms import FollowForm, NoteForm, ReplyForm, SkipForm, TrackForm
+from tracks.models import Track, TrackFollow, TrackPost
+from tracks.selectors import (
+    follow_for,
+    follows_in,
+    ordered_stops,
+    posts_for,
+    progress_for,
+    skipped_keys,
+    stop_token,
+    thread_for,
+    track_with_stops,
+)
 from tracks.services import follow_set, skip_set, track_create, track_delete, track_update
 
 
@@ -23,10 +35,14 @@ def _year_label(card) -> str:
     return f"c. {year}" if card.approximate else year
 
 
-def detail(request, slug: str):
+def detail(request, slug: str, **forms):
     track = track_with_stops(slug)
     if track is None or (track.is_retired and not _can_see_retired(request, track)):
         raise Http404("No track with that name.")
+    return render(request, "tracks/detail.html", _detail_context(request, track, **forms))
+
+
+def _detail_context(request, track: Track, **forms) -> dict:
     languages = reading_languages(request)
     ordered = ordered_stops(track)
     work_ids = [stop.work_id for stop in ordered if stop.work_id]
@@ -94,22 +110,29 @@ def detail(request, slug: str):
     next_stop = next((stop for stop in stops if nxt and stop["id"] == nxt.id), None)
     book_count = sum(1 for stop in stops if stop["kind"] == "book")
     movie_count = sum(1 for stop in stops if stop["kind"] == "movie")
-    return render(
-        request,
-        "tracks/detail.html",
-        {
-            "track": track,
-            "stops": stops,
-            "follow": follow,
-            "done": done,
-            "total": total or len(stops),
-            "span": span,
-            "next_stop": next_stop,
-            "finished_count": sum(1 for stop in stops if stop["finished"]),
-            "book_count": book_count,
-            "movie_count": movie_count,
-        },
-    )
+    reading = list(follows_in(track=track, states=[TrackFollow.State.FOLLOWING, TrackFollow.State.PAUSED]))
+    finished = list(follows_in(track=track, states=[TrackFollow.State.COMPLETED]))
+    return {
+        "track": track,
+        "stops": stops,
+        "follow": follow,
+        "done": done,
+        "total": total or len(stops),
+        "span": span,
+        "next_stop": next_stop,
+        "finished_count": sum(1 for stop in stops if stop["finished"]),
+        "book_count": book_count,
+        "movie_count": movie_count,
+        "reading": reading,
+        "finished": finished,
+        "activity": reading + finished,
+        "activity_more": max(0, len(reading) + len(finished) - 8),
+        "notes": list(posts_for(track=track)),
+        "can_moderate": can_moderate(user=request.user, track=track),
+        "note_form": forms.get("note_form") or NoteForm(stops=ordered),
+        "reply_form": forms.get("reply_form") or ReplyForm(),
+        "reply_to": forms.get("reply_to"),
+    }
 
 
 def _can_see_retired(request, track: Track) -> bool:
@@ -215,9 +238,11 @@ def search(request):
     query = request.GET.get("q", "")
     books = present_works(works=search_works(query=query, limit=6, cards=True), languages=languages)
     movies = [present_movie(movie) for movie in search_movies(query=query, limit=6)]
+    picker = request.GET.get("picker") == "proposal"
+    template = "tracks/proposal_results.html" if picker else "tracks/search_results.html"
     return render(
         request,
-        "tracks/search_results.html",
+        template,
         {"books": books, "movies": movies},
     )
 
@@ -258,6 +283,145 @@ def _items_for_tokens(tokens: list[str]):
             if work is not None:
                 items.append(work)
     return items
+
+
+def _visible_track(request, slug: str) -> Track:
+    track = track_with_stops(slug)
+    if track is None or (track.is_retired and not _can_see_retired(request, track)):
+        raise Http404("No track with that name.")
+    return track
+
+
+def _item_from_token(token: str) -> tuple[Work | None, Movie | None]:
+    if not token:
+        return None, None
+    kind, slug = token.split(":", 1) if ":" in token else ("book", token)
+    if kind == "movie":
+        return None, Movie.objects.filter(slug=slug).first()
+    return Work.objects.filter(slug=slug).first(), None
+
+
+def _post_on_track(track: Track, post_id: int) -> TrackPost:
+    post = TrackPost.objects.select_related("track", "user").filter(pk=post_id, track=track).first()
+    if post is None:
+        raise Http404("No post with that name.")
+    return post
+
+
+def _detail_with_error(request, track: Track, message: str, **forms):
+    messages.error(request, message)
+    return render(request, "tracks/detail.html", _detail_context(request, track, **forms), status=422)
+
+
+@login_required
+@require_POST
+def note(request, slug: str):
+    track = _visible_track(request, slug)
+    form = NoteForm(request.POST, stops=ordered_stops(track))
+    if not form.is_valid():
+        return render(request, "tracks/detail.html", _detail_context(request, track, note_form=form), status=422)
+    target_work, target_movie = _item_from_token(form.cleaned_data["target"])
+    work, movie = _item_from_token(form.cleaned_data["item"])
+    try:
+        post = note_create(
+            user=request.user,
+            track=track,
+            title=form.cleaned_data["title"],
+            body=form.cleaned_data["body"],
+            action=form.cleaned_data["action"],
+            target_work=target_work,
+            target_movie=target_movie,
+            work=work,
+            movie=movie,
+        )
+    except ValidationError as exc:
+        return _detail_with_error(request, track, exc.messages[0], note_form=form)
+    messages.success(request, "Note posted.")
+    if post.is_long:
+        return redirect(post)
+    return redirect(f"{track.get_absolute_url()}#notes")
+
+
+@login_required
+@require_POST
+def reply(request, slug: str, post_id: int):
+    track = _visible_track(request, slug)
+    parent = _post_on_track(track, post_id)
+    form = ReplyForm(request.POST)
+    if not form.is_valid():
+        return render(
+            request,
+            "tracks/detail.html",
+            _detail_context(request, track, reply_form=form, reply_to=parent.id),
+            status=422,
+        )
+    try:
+        post = note_create(user=request.user, track=track, body=form.cleaned_data["body"], parent=parent)
+    except ValidationError as exc:
+        return _detail_with_error(request, track, exc.messages[0], reply_form=form, reply_to=parent.id)
+    messages.success(request, "Reply posted.")
+    return redirect(post)
+
+
+def note_detail(request, slug: str, post_id: int):
+    track = _visible_track(request, slug)
+    post = _post_on_track(track, post_id)
+    root = post.thread_root()
+    if root.id != post.id:
+        return redirect(root)
+    root.thread = thread_for(post=root)
+    return render(
+        request,
+        "tracks/note.html",
+        {
+            "track": track,
+            "post": root,
+            "can_moderate": can_moderate(user=request.user, track=track),
+            "reply_form": ReplyForm(),
+            "reply_to": None,
+        },
+    )
+
+
+@login_required
+@require_POST
+def post_delete(request, slug: str, post_id: int):
+    track = _visible_track(request, slug)
+    post = _post_on_track(track, post_id)
+    try:
+        delete_post(user=request.user, post=post)
+    except PermissionDenied as exc:
+        messages.error(request, str(exc))
+        return redirect(track)
+    messages.info(request, "Post deleted.")
+    return redirect(track)
+
+
+@login_required
+@require_POST
+def suggestion_accept(request, slug: str, post_id: int):
+    return _suggestion_decide(request, slug, post_id, accept=True)
+
+
+@login_required
+@require_POST
+def suggestion_decline(request, slug: str, post_id: int):
+    return _suggestion_decide(request, slug, post_id, accept=False)
+
+
+def _suggestion_decide(request, slug: str, post_id: int, *, accept: bool):
+    track = _visible_track(request, slug)
+    post = _post_on_track(track, post_id)
+    try:
+        suggestion_decide(user=request.user, post=post, accept=accept)
+    except PermissionDenied as exc:
+        messages.error(request, str(exc))
+        return redirect(track)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect(f"{track.get_absolute_url()}#notes")
+    messages.success(request, "The track is updated." if accept else "Suggestion declined.")
+    return redirect(f"{track.get_absolute_url()}#notes")
 
 
 def _present_items(items, languages):

@@ -1,0 +1,125 @@
+<section class="track-community mx-auto mt-5" id="notes">
+  <div class="track-activity">
+    {% if activity %}
+      <div class="avatar-stack">
+        {% for row in activity|slice:":8" %}
+          <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-secondary' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {% if row.state == 'completed' %}Finished{% else %}Reading{% endif %}">
+            {% if row.user.photo %}
+              <img class="avatar-img" src="{{ row.user.photo.url }}" alt="{{ row.user.name }}, {% if row.state == 'completed' %}finished{% else %}reading{% endif %}">
+            {% else %}
+              <span class="visually-hidden">{{ row.user.name }}, {% if row.state == 'completed' %}finished{% else %}reading{% endif %}</span>
+              {{ row.user.initials }}
+            {% endif %}
+          </a>
+        {% endfor %}
+        {% if activity_more %}
+          <span class="avatar theme-secondary" title="{{ activity_more }} more">+{{ activity_more }}</span>
+        {% endif %}
+      </div>
+      <p class="track-page-kicker mb-0">
+        {% if reading %}{{ reading|length }} reading{% endif %}{% if reading and finished %} · {% endif %}{% if finished %}{{ finished|length }} finished{% endif %}
+      </p>
+    {% else %}
+      <p class="track-page-kicker mb-0">No one on this track yet.</p>
+    {% endif %}
+  </div>
+
+  <h2 class="h4 mt-5 mb-3">Notes</h2>
+
+  {% if request.user.is_authenticated %}
+    <form class="track-compose mb-4" method="post" action="{% url 'tracks:note_save' track.slug %}" id="note-form">
+      {% csrf_token %}
+      <div class="mb-3 form-field">
+        <label class="visually-hidden" for="{{ note_form.body.id_for_label }}">Note</label>
+        {{ note_form.body }}
+        {% for error in note_form.body.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+      <details class="track-suggest mb-3"{% if note_form.action.value or note_form.title.value %} open{% endif %}>
+        <summary>More</summary>
+        <div class="mt-3">
+          <div class="mb-3 form-field">
+            <label class="form-label" for="{{ note_form.title.id_for_label }}">Title</label>
+            {{ note_form.title }}
+            {% for error in note_form.title.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3 form-field">
+            <label class="form-label" for="{{ note_form.action.id_for_label }}">Suggest a change</label>
+            {{ note_form.action }}
+            {% for error in note_form.action.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3 form-field" data-suggest-target hidden>
+            <label class="form-label" for="{{ note_form.target.id_for_label }}">Stop</label>
+            {{ note_form.target }}
+            {% for error in note_form.target.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3" data-suggest-item hidden>
+            <label class="form-label" for="note-query">Book or movie</label>
+            {{ note_form.item }}
+            <input class="form-control" id="note-query" type="search" name="q" placeholder="Title, author or director"
+                   hx-get="{% url 'tracks:search' %}?picker=proposal" hx-trigger="keyup changed delay:300ms" hx-target="#note-picker">
+            <p class="form-text mb-2" id="note-chosen">{% if note_form.item.value %}Chosen.{% else %}Search, then choose one.{% endif %}</p>
+            <div id="note-picker"></div>
+            {% for error in note_form.item.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+      </details>
+      {% if note_form.non_field_errors %}<div class="alert theme-danger">{{ note_form.non_field_errors }}</div>{% endif %}
+      <button class="btn-solid btn-styled theme-primary" type="submit">Post</button>
+    </form>
+  {% else %}
+    <p class="track-page-kicker mb-4"><a href="{% url 'account_login' %}?next={{ request.path|urlencode }}#notes">Sign in</a> to write a note.</p>
+  {% endif %}
+
+  {% if notes %}
+    <ol class="track-posts list-unstyled">
+      {% for post in notes %}
+        <li class="track-post" id="note-{{ post.id }}">
+          <p class="track-post-meta mb-1">
+            <a href="{{ post.user.get_absolute_url }}">{{ post.user.name }}</a>
+            · {{ post.created_at|date:"j M Y" }}
+            {% if post.is_suggestion %} · {{ post.get_status_display }}{% endif %}
+          </p>
+          {% if post.is_suggestion %}
+            <p class="mb-2">
+              {% if post.action == "add" %}
+                Add {% if post.movie %}<a href="{{ post.movie.get_absolute_url }}">{{ post.item_label }}</a>{% elif post.work %}<a href="{{ post.work.get_absolute_url }}">{{ post.item_label }}</a>{% else %}{{ post.item_label }}{% endif %}
+              {% elif post.action == "replace" %}
+                Replace {{ post.target_label }} with {% if post.movie %}<a href="{{ post.movie.get_absolute_url }}">{{ post.item_label }}</a>{% elif post.work %}<a href="{{ post.work.get_absolute_url }}">{{ post.item_label }}</a>{% else %}{{ post.item_label }}{% endif %}
+              {% else %}
+                Remove {{ post.target_label }}
+              {% endif %}
+            </p>
+          {% endif %}
+          {% if post.title %}<h3 class="h5 mb-2"><a href="{% url 'tracks:note' track.slug post.id %}">{{ post.title }}</a></h3>{% endif %}
+          {% if post.is_long %}
+            <p class="mb-2">{{ post.body|truncatechars:280 }}</p>
+            <a href="{% url 'tracks:note' track.slug post.id %}">Read more</a>
+          {% else %}
+            <div>{{ post.body|linebreaks }}</div>
+          {% endif %}
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            {% if can_moderate and post.is_suggestion and post.status == "open" %}
+              <form method="post" action="{% url 'tracks:suggestion_accept' track.slug post.id %}">
+                {% csrf_token %}
+                <button class="btn-solid theme-primary btn-sm" type="submit">Accept</button>
+              </form>
+              <form method="post" action="{% url 'tracks:suggestion_decline' track.slug post.id %}">
+                {% csrf_token %}
+                <button class="btn-outline theme-secondary btn-sm" type="submit">Decline</button>
+              </form>
+            {% endif %}
+            {% if request.user.id == post.user_id or can_moderate %}
+              <form method="post" action="{% url 'tracks:post_delete' track.slug post.id %}" onsubmit="return confirm('Delete this note?');">
+                {% csrf_token %}
+                <button class="btn-text theme-danger" type="submit">Delete</button>
+              </form>
+            {% endif %}
+          </div>
+          {% include "tracks/replies.html" %}
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="fg-3 mb-0">No notes yet.</p>
+  {% endif %}
+</section>

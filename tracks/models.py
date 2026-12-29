@@ -202,3 +202,83 @@ class TrackSkip(models.Model):
                 name="track_skip_reason_known",
             ),
         ]
+
+
+class TrackPost(TimeStampedModel):
+    """A note on a track. It can carry a suggested change to the list."""
+
+    class Action(models.TextChoices):
+        ADD = "add", "Add"
+        REPLACE = "replace", "Replace"
+        REMOVE = "remove", "Remove"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        ACCEPTED = "accepted", "Accepted"
+        DECLINED = "declined", "Declined"
+
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="posts")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="track_posts")
+    parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies")
+    title = models.CharField(max_length=200, blank=True)
+    body = models.TextField()
+    action = models.CharField(max_length=20, choices=Action.choices, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, blank=True)
+    target_work = models.ForeignKey(
+        "catalogue.Work", on_delete=models.SET_NULL, null=True, blank=True, related_name="track_proposal_targets"
+    )
+    target_movie = models.ForeignKey(
+        "catalogue.Movie", on_delete=models.SET_NULL, null=True, blank=True, related_name="track_proposal_targets"
+    )
+    work = models.ForeignKey(
+        "catalogue.Work", on_delete=models.SET_NULL, null=True, blank=True, related_name="track_proposals"
+    )
+    movie = models.ForeignKey(
+        "catalogue.Movie", on_delete=models.SET_NULL, null=True, blank=True, related_name="track_proposals"
+    )
+    target_label = models.CharField(max_length=200, blank=True)
+    item_label = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        db_table = "track_posts"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(action="") | models.Q(action__in=["add", "replace", "remove"]),
+                name="track_post_action_known",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status="") | models.Q(status__in=["open", "accepted", "declined"]),
+                name="track_post_status_known",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.title or self.body[:40]
+
+    def get_absolute_url(self) -> str:
+        root = self.thread_root()
+        if root.is_long:
+            url = reverse("tracks:note", kwargs={"slug": self.track.slug, "post_id": root.id})
+            return f"{url}#note-{self.id}" if self.parent_id else url
+        return f"{self.track.get_absolute_url()}#note-{self.id}"
+
+    def thread_root(self) -> "TrackPost":
+        post = self
+        seen = {post.id}
+        while post.parent_id and post.parent_id not in seen:
+            seen.add(post.parent_id)
+            post = post.parent
+        return post
+
+    @property
+    def is_reply(self) -> bool:
+        return self.parent_id is not None
+
+    @property
+    def is_long(self) -> bool:
+        return not self.parent_id and (bool(self.title) or len(self.body) > 480)
+
+    @property
+    def is_suggestion(self) -> bool:
+        return bool(self.action)
