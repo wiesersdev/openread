@@ -20,7 +20,7 @@
     <div class="container text-center">
       <h2 class="h3">Tracks</h2>
       <p class="fg-2">Start here. Each track is one subject, a handful of books and movies, in order.</p>
-      <p><a href="{% url 'discover' %}?view=tracks">All {{ track_count }} tracks</a></p>
+      <p><a href="{% url 'discover' %}?view=tracks">All {{ track_count }} tracks</a> · <a href="{% url 'account_signup' %}">Create a track</a></p>
       {% if tags %}
         <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
           {% for tag in tags %}

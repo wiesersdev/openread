@@ -194,6 +194,8 @@ def of_kind(cards, kind: str):
 def bootstrap(field):
     """Render a bound field with Bootstrap's form classes."""
     widget = field.field.widget
+    if isinstance(widget, forms.FileInput):
+        return field.as_widget()
     css = "check" if isinstance(widget, forms.CheckboxInput) else "form-control"
     attrs = {**widget.attrs, "class": css}
     if css == "form-control" and "placeholder" not in attrs:

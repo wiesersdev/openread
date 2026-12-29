@@ -13,10 +13,15 @@ from suggestions.services import duplicate_of, suggestion_decide, suggestion_ope
 @login_required
 @require_http_methods(["GET", "POST"])
 def suggest(request):
-    form = SuggestionForm(request.POST or None)
+    initial = {
+        "kind": request.GET.get("kind") if request.GET.get("kind") in Suggestion.Kind.values else Suggestion.Kind.BOOK,
+        "title": request.GET.get("title", "").strip(),
+        "author": request.GET.get("author", "").strip(),
+    }
+    form = SuggestionForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         suggestion_open(user=request.user, data=form.cleaned_data)
-        messages.success(request, "Thanks. An admin will review that book.")
+        messages.success(request, "Thanks. An admin will review that suggestion.")
         return redirect("discover")
     return render(request, "suggestions/suggest.html", {"form": form})
 
@@ -36,7 +41,7 @@ def review(request):
                 ),
             }
         )
-    decided = Suggestion.objects.exclude(status=Suggestion.Status.PENDING).select_related("user", "work")[:50]
+    decided = Suggestion.objects.exclude(status=Suggestion.Status.PENDING).select_related("user", "work", "movie")[:50]
     return render(request, "suggestions/review.html", {"waiting": waiting, "decided": decided})
 
 

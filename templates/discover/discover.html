@@ -31,6 +31,9 @@
           <div id="elsewhere" hx-swap-oob="outerHTML">
             {% include "discover/elsewhere.html" %}
           </div>
+          <div id="contribute" hx-swap-oob="outerHTML">
+            {% include "includes/contribute.html" %}
+          </div>
         {% endif %}
       {% endpartialdef %}
       </div>
@@ -46,6 +49,9 @@
       {% if not partial and page == 1 %}
         {% include "discover/elsewhere.html" %}
       {% endif %}
+    </div>
+    <div id="contribute">
+      {% include "includes/contribute.html" %}
     </div>
   </div>
   <template id="placeholder-tracks">{% include "includes/track_placeholders.html" with full=1 %}</template>

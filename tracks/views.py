@@ -185,10 +185,12 @@ def skip_movie(request, slug: str, movie_slug: str):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def create(request):
-    track = track_create(owner=request.user, title="Untitled track", description="", works=[])
-    return redirect("tracks:edit", slug=track.slug)
+    if request.method == "POST":
+        track = track_create(owner=request.user, title="Untitled track", description="", works=[])
+        return redirect("tracks:edit", slug=track.slug)
+    return render(request, "tracks/create.html")
 
 
 @login_required

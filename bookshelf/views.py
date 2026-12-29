@@ -6,9 +6,9 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from bookshelf.forms import OwnedForm, StatusForm, WatchForm
-from bookshelf.imports import SOURCES, parse_export
+from bookshelf.imports import SOURCES, parse_upload
 from bookshelf.models import OwnedWork, Reading, Watch
-from bookshelf.services import import_statuses, owned_set, reading_set, watch_set
+from bookshelf.services import import_statuses, import_watches, owned_set, reading_set, watch_set
 from catalogue.models import Movie, Work
 from catalogue.selectors import present_movie, present_work, works_for_cards
 from common.http import login_required, partial_htmx
@@ -253,24 +253,37 @@ def import_books(request):
 
 
 def render_import(request, *, welcome: bool):
-    """Goodreads and The StoryGraph are separate uploads. Signup can skip the whole step."""
+    """Goodreads, The StoryGraph and Letterboxd are separate uploads. Signup can skip the whole step."""
     source_key = request.POST.get("source") or request.GET.get("source") or ""
     source = SOURCES.get(source_key)
     back = "accounts:welcome_import" if welcome else "bookshelf:import"
 
     if request.method == "POST" and request.POST.get("confirm"):
         stored = request.session.get("import_preview") or []
-        slugs = [row["slug"] for row in stored]
-        works = {work.slug: work for work in Work.objects.filter(slug__in=slugs)}
-        rows = [(works[row["slug"]], row["status"]) for row in stored if row["slug"] in works]
-        counts = import_statuses(user=request.user, rows=rows, replace=request.POST.get("replace") == "1")
+        book_rows = [row for row in stored if row.get("kind", "book") == "book"]
+        movie_rows = [row for row in stored if row.get("kind") == "movie"]
+        works = {work.slug: work for work in Work.objects.filter(slug__in=[row["slug"] for row in book_rows])}
+        movies = {movie.slug: movie for movie in Movie.objects.filter(slug__in=[row["slug"] for row in movie_rows])}
+        replace = request.POST.get("replace") == "1"
+        book_counts = import_statuses(
+            user=request.user,
+            rows=[(works[row["slug"]], row["status"]) for row in book_rows if row["slug"] in works],
+            replace=replace,
+        )
+        movie_counts = import_watches(
+            user=request.user,
+            rows=[(movies[row["slug"]], row["status"]) for row in movie_rows if row["slug"] in movies],
+            replace=replace,
+        )
+        counts = {key: book_counts[key] + movie_counts[key] for key in book_counts}
         name = request.session.get("import_source_name") or "your export"
         request.session.pop("import_preview", None)
         request.session.pop("import_source_name", None)
         request.import_applied = True
+        noun = "movies" if movie_rows and not book_rows else "titles" if movie_rows else "books"
         messages.success(
             request,
-            f"Imported {counts['added']} books from {name}"
+            f"Imported {counts['added']} {noun} from {name}"
             + (f", updated {counts['replaced']}" if counts["replaced"] else "")
             + (f", left {counts['kept']} as they were" if counts["kept"] else "")
             + ".",
@@ -279,24 +292,29 @@ def render_import(request, *, welcome: bool):
 
     if request.method == "POST" and request.FILES.get("export"):
         if source is None:
-            messages.error(request, "Choose Goodreads or The StoryGraph.")
+            messages.error(request, "Choose Goodreads, The StoryGraph or Letterboxd.")
             return redirect(back)
         upload = request.FILES["export"]
         try:
-            text = upload.read().decode("utf-8-sig")
-            matched = parse_export(text, source_key)
-        except (UnicodeDecodeError, ValidationError) as exc:
-            message = exc.messages[0] if isinstance(exc, ValidationError) else "Save the export as UTF-8 CSV."
-            messages.error(request, message)
+            matched = parse_upload(upload, source_key)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
             return redirect(f"{reverse(back)}?source={source_key}")
-        found = [row for row in matched if row.work is not None]
+        found = [row for row in matched if row.work is not None or row.movie is not None]
         request.session["import_preview"] = [
-            {"slug": row.work.slug, "status": row.status, "title": row.title} for row in found
+            {
+                "kind": row.kind,
+                "slug": (row.movie.slug if row.movie is not None else row.work.slug),
+                "status": row.status,
+                "title": row.title,
+            }
+            for row in found
         ]
         request.session["import_source_name"] = source["name"]
         request.session.modified = True
+        status_choices = Watch.Status.choices if source["kind"] == "movie" else Reading.Status.choices
         groups = []
-        for value, label in Reading.Status.choices:
+        for value, label in status_choices:
             these = [row for row in found if row.status == value]
             if these:
                 groups.append({"status": value, "label": label, "rows": these})
@@ -307,18 +325,24 @@ def render_import(request, *, welcome: bool):
                 "source": source,
                 "source_key": source_key,
                 "matched": found,
-                "missing": [row for row in matched if row.work is None],
+                "missing": [row for row in matched if row.work is None and row.movie is None],
                 "groups": groups,
                 "welcome": welcome,
                 "statuses": Reading.Status,
             },
         )
 
+    groups = []
+    for key, item in SOURCES.items():
+        if not groups or groups[-1]["name"] != item["group"]:
+            groups.append({"name": item["group"], "sources": []})
+        groups[-1]["sources"].append((key, item))
     return render(
         request,
         "bookshelf/import.html",
         {
             "sources": SOURCES,
+            "source_groups": groups,
             "source": source,
             "source_key": source_key,
             "matched": None,

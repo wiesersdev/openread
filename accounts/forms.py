@@ -38,6 +38,10 @@ class ReadingLanguagesWidget(forms.Widget):
 def style_fields(form) -> None:
     for field in form.fields.values():
         widget = field.widget
+        if isinstance(widget, forms.FileInput):
+            widget.attrs.pop("class", None)
+            widget.attrs.pop("placeholder", None)
+            continue
         css = "check" if isinstance(widget, forms.CheckboxInput) else "form-control"
         widget.attrs["class"] = css
         if not isinstance(widget, forms.CheckboxInput):
@@ -93,7 +97,45 @@ class OpenReadChangePasswordForm(ChangePasswordForm):
         style_fields(self)
 
 
-STUDY_FIELDS = ["Literature", "History", "Philosophy"]
+STUDY_FIELDS = [
+    "Literature",
+    "Classics",
+    "Fiction",
+    "Poetry",
+    "History",
+    "Philosophy",
+    "Ethics",
+    "Politics",
+    "Science",
+    "Biology",
+    "Mathematics",
+    "Evolution",
+    "Nature",
+    "Psychology",
+    "Relationships",
+    "Romance",
+    "Mythology",
+    "Biography",
+    "Memoir",
+    "Art",
+    "Sport",
+    "Self-help",
+]
+STUDY_FIELD_LIMIT = 8
+
+
+def study_field_label(value: str) -> str:
+    if value in STUDY_FIELDS:
+        return value
+    return value[:1].upper() + value[1:] if value else value
+
+
+def study_field_choices(*, saved=None) -> list[tuple[str, str]]:
+    fields = list(STUDY_FIELDS)
+    for field in saved or []:
+        if field and field not in fields:
+            fields.append(field)
+    return [(field, study_field_label(field)) for field in fields]
 
 
 class ProfileForm(forms.Form):
@@ -104,7 +146,8 @@ class ProfileForm(forms.Form):
     study_fields = forms.MultipleChoiceField(
         required=False,
         label="You know most about",
-        choices=[(field, field) for field in STUDY_FIELDS],
+        help_text="Pick up to 8. They show on your profile.",
+        choices=study_field_choices(),
         widget=forms.CheckboxSelectMultiple,
     )
     site_language = forms.CharField(
@@ -118,14 +161,37 @@ class ProfileForm(forms.Form):
         help_text="A book is listed only when it has a title in one of these, the most wanted first.",
         widget=ReadingLanguagesWidget,
     )
-    photo = forms.ImageField(required=False)
+    photo = forms.ImageField(required=False, help_text="JPEG, PNG or WebP, up to 2 MB.")
     clear_photo = forms.BooleanField(required=False, label="Remove photo")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        saved = list(user.study_fields) if user is not None else []
+        if self.is_bound:
+            saved.extend(self.data.getlist("study_fields") if hasattr(self.data, "getlist") else [])
+        elif self.initial.get("study_fields"):
+            saved.extend(self.initial["study_fields"])
+        self.fields["study_fields"].choices = study_field_choices(saved=saved)
         style_fields(self)
         self.fields["study_fields"].widget.attrs.pop("class", None)
         self.fields["study_fields"].widget.attrs.pop("placeholder", None)
+        self.fields.pop("site_language", None)
+        if "photo" in self.fields:
+            self.fields["photo"].widget.attrs["accept"] = "image/jpeg,image/png,image/webp"
+            self.order_fields(
+                [
+                    "photo",
+                    "clear_photo",
+                    "name",
+                    "tagline",
+                    "location",
+                    "bio",
+                    "study_fields",
+                    "reading_languages",
+                ]
+            )
+        if user is not None and not user.photo and "clear_photo" in self.fields:
+            self.fields.pop("clear_photo")
 
     def clean_bio(self) -> str:
         return self.cleaned_data["bio"].strip()
@@ -137,15 +203,14 @@ class ProfileForm(forms.Form):
             raise ValidationError("Choose a language from the list.")
         return codes
 
-    def clean_site_language(self) -> str:
-        codes = clean_language_list(self.cleaned_data["site_language"] or "en", limit=1)
-        return codes[0] if codes else "en"
-
     def clean_study_fields(self) -> list[str]:
+        allowed = {value for value, _label in self.fields["study_fields"].choices}
         chosen = []
         for field in self.cleaned_data["study_fields"]:
-            if field in STUDY_FIELDS and field not in chosen:
+            if field in allowed and field not in chosen:
                 chosen.append(field)
+        if len(chosen) > STUDY_FIELD_LIMIT:
+            raise ValidationError(f"Choose at most {STUDY_FIELD_LIMIT}.")
         return chosen
 
     def clean_photo(self):
@@ -175,5 +240,5 @@ class WelcomeForm(ProfileForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ("site_language", "reading_languages", "clear_photo"):
+        for name in ("reading_languages", "clear_photo"):
             self.fields.pop(name, None)

@@ -55,7 +55,7 @@ def _track_cards(rows):
 def settings(request):
     user = request.user
     if request.method == "POST":
-        form = ProfileForm(request.POST, request.FILES)
+        form = ProfileForm(request.POST, request.FILES, user=user)
         if form.is_valid():
             profile_update(user=user, data=form.cleaned_data)
             messages.success(request, "Settings saved.")
@@ -70,7 +70,8 @@ def settings(request):
                 "study_fields": user.study_fields,
                 "site_language": user.site_language,
                 "reading_languages": ", ".join(user.reading_languages),
-            }
+            },
+            user=user,
         )
     return render(request, "accounts/settings.html", {"form": form})
 
@@ -92,7 +93,7 @@ def welcome(request):
         _advance(user, User.Welcome.IMPORT)
         return redirect("accounts:welcome_import")
     if request.method == "POST":
-        form = WelcomeForm(request.POST, request.FILES)
+        form = WelcomeForm(request.POST, request.FILES, user=user)
         if form.is_valid():
             profile_update(user=user, data=form.cleaned_data)
             _advance(user, User.Welcome.IMPORT)
@@ -106,7 +107,8 @@ def welcome(request):
                 "location": user.location,
                 "bio": user.bio,
                 "study_fields": user.study_fields,
-            }
+            },
+            user=user,
         )
     return render(request, "accounts/welcome.html", {"form": form})
 

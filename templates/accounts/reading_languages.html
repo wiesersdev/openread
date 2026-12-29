@@ -26,9 +26,14 @@
     root.dataset.ready = "1";
     const hidden = root.querySelector("input[type=hidden]");
     const select = root.querySelector("select");
+    const emptyCopy = "None chosen, so your browser's languages are used.";
     const sync = () => {
-      const codes = [...root.querySelectorAll("[data-code]")].map((item) => item.dataset.code);
-      hidden.value = codes.join(",");
+      const items = [...root.querySelectorAll("[data-code]")];
+      hidden.value = items.map((item) => item.dataset.code).join(",");
+      items.forEach((item, index) => {
+        const up = item.querySelector("[data-up]");
+        if (up) up.disabled = index === 0;
+      });
     };
     const list = () => {
       let items = root.querySelector("ol");
@@ -39,6 +44,15 @@
         root.insertBefore(items, select);
       }
       return items;
+    };
+    const showEmpty = () => {
+      if (root.querySelector("[data-code]")) return;
+      root.querySelector("ol")?.remove();
+      if (root.querySelector("p")) return;
+      const empty = document.createElement("p");
+      empty.className = "small fg-3 mb-2";
+      empty.textContent = emptyCopy;
+      root.insertBefore(empty, select);
     };
     select.addEventListener("change", () => {
       const code = select.value;
@@ -59,11 +73,11 @@
       if (!button || !root.contains(button)) return;
       const item = button.closest("[data-code]");
       if (!item) return;
-      if (button.dataset.up) {
+      if (button.hasAttribute("data-up")) {
         const previous = item.previousElementSibling;
         if (previous) item.parentNode.insertBefore(item, previous);
       }
-      if (button.dataset.remove) {
+      if (button.hasAttribute("data-remove")) {
         const option = document.createElement("option");
         option.value = item.dataset.code;
         option.textContent = item.querySelector("span").textContent;
@@ -71,9 +85,10 @@
         const spot = options.find((choice) => choice.textContent.localeCompare(option.textContent) > 0);
         select.insertBefore(option, spot || null);
         item.remove();
-        if (!root.querySelector("[data-code]")) root.querySelector("ol")?.remove();
+        showEmpty();
       }
       sync();
     });
+    sync();
   });
 </script>

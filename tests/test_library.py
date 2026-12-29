@@ -244,13 +244,66 @@ def test_books_follow_the_reading_language(client, reader):
 
 
 def test_reading_languages_are_a_dropdown(reader_client, reader):
+    reader.reading_languages = ["en", "nl"]
+    reader.save(update_fields=["reading_languages"])
     page = reader_client.get(reverse("accounts:settings"))
-    assert b"Add a language" in page.content
-    assert b"Turkish" in page.content
-    assert b"Languages you speak" not in page.content
-    reader_client.post(reverse("accounts:settings"), {"name": "Ada Lovelace", "reading_languages": "tr,en"})
+    body = page.content.decode()
+    assert "Add a language" in body
+    assert "Turkish" in body
+    assert "Languages you speak" not in body
+    assert 'data-code="en"' in body
+    assert body.index('data-code="en"') < body.index('data-code="nl"')
+    assert 'hasAttribute("data-up")' in body
+    assert 'hasAttribute("data-remove")' in body
+    reader_client.post(reverse("accounts:settings"), {"name": "Ada Lovelace", "reading_languages": "nl,en"})
     reader.refresh_from_db()
-    assert reader.reading_languages == ["tr", "en"]
+    assert reader.reading_languages == ["nl", "en"]
+    saved = reader_client.get(reverse("accounts:settings")).content.decode()
+    assert saved.index('data-code="nl"') < saved.index('data-code="en"')
+
+
+def test_settings_hides_remove_photo_when_there_is_none(reader_client, reader):
+    page = reader_client.get(reverse("accounts:settings"))
+    assert b"Remove photo" not in page.content
+    assert b'id="id_photo"' in page.content
+
+
+def test_settings_lists_the_subjects_readers_can_know(reader_client, reader):
+    page = reader_client.get(reverse("accounts:settings")).content.decode()
+    assert "You know most about" in page
+    for subject in ("Literature", "Science", "Politics", "Mathematics", "Art", "Sport", "Mythology"):
+        assert subject in page
+    assert "Site language" not in page
+    assert "View your profile" in page
+    saved = reader_client.post(
+        reverse("accounts:settings"),
+        {"name": "Ada Lovelace", "study_fields": ["Science", "Art", "History"]},
+    )
+    assert saved.status_code == 302
+    reader.refresh_from_db()
+    assert reader.study_fields == ["Science", "Art", "History"]
+    profile = reader_client.get(reader.get_absolute_url()).content.decode()
+    assert "Science" in profile
+    assert "Art" in profile
+
+
+def test_settings_keeps_a_subject_already_on_the_profile(reader_client, reader):
+    reader.study_fields = ["novels"]
+    reader.save(update_fields=["study_fields"])
+    page = reader_client.get(reverse("accounts:settings")).content.decode()
+    assert "Novels" in page
+    reader_client.post(reverse("accounts:settings"), {"name": "Ada Lovelace", "study_fields": ["novels", "Poetry"]})
+    reader.refresh_from_db()
+    assert reader.study_fields == ["novels", "Poetry"]
+
+
+def test_settings_asks_for_at_most_eight_subjects(reader_client, reader):
+    too_many = ["Literature", "History", "Philosophy", "Science", "Politics", "Art", "Sport", "Poetry", "Nature"]
+    page = reader_client.post(reverse("accounts:settings"), {"name": "Ada Lovelace", "study_fields": too_many})
+    assert page.status_code == 200
+    assert "Choose at most 8." in page.content.decode()
+    reader.refresh_from_db()
+    assert reader.study_fields == []
 
 
 def test_search_finds_a_title(client, book):
@@ -442,19 +495,25 @@ def test_mobile_navigation_uses_a_bottom_tab_bar(client):
     assert ">Discover<" in page
     assert ">Shelf<" in page
     tabs = page.split('class="app-tabs', 1)[1]
-    assert "Account" in tabs
-    assert 'href="/accounts/login/"' in tabs
+    assert "Account" not in tabs
+    assert 'href="/accounts/login/"' in page
+    assert "Account menu" not in tabs
 
     login = client.get(reverse("account_login")).content.decode()
     assert "app-tabs" not in login
 
 
-def test_mobile_account_tab_opens_the_account_menu(reader_client):
+def test_account_menu_lives_in_the_navbar(reader_client):
     page = reader_client.get(reverse("discover")).content.decode()
+    top = page.split('class="site-top"', 1)[1].split('class="app-tabs', 1)[0]
     tabs = page.split('class="app-tabs', 1)[1]
-    assert "Account" in tabs
-    assert "Account menu" in tabs
-    assert 'data-bs-placement="top-end"' in tabs
+    assert "Account menu" in top
+    assert 'data-bs-placement="bottom-end"' in top
+    assert "Messages" in top
+    assert "Profile" in top
+    assert "Settings" in top
+    assert "Account menu" not in tabs
+    assert "Messages" not in tabs
 
 
 def test_theme_switcher_offers_light_dark_and_system(client):
@@ -623,7 +682,8 @@ def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
     tracks = reader_client.get(reverse("bookshelf:index"), {"shelf": "tracks"}).content.decode()
     tracks_body = tracks.split('id="shelf-results"', 1)[1]
     assert "create your own" in tracks_body
-    assert 'form="shelf-create-track"' in tracks_body
+    assert reverse("tracks:create") in tracks
+    assert "Suggest a title" in tracks
     assert '<form class="d-inline"' not in tracks_body
 
 
@@ -642,7 +702,7 @@ def test_the_tracks_shelf_is_one_grid(reader_client, book, another_book):
     assert ">Following</h2>" not in page
     assert ">Completed</h2>" not in page
     assert ">Made by you</h2>" not in page
-    shelf = page.split('id="shelf-results"', 1)[1]
+    shelf = page.split('id="shelf-results"', 1)[1].split("<footer", 1)[0]
     assert "Create a track" not in shelf
 
 
@@ -759,6 +819,21 @@ def test_message_between_readers(reader_client, reader, other):
     assert b"New message" in discover.content
 
 
+def test_create_suggest_and_import_live_across_the_site(reader_client):
+    discover = reader_client.get(reverse("discover")).content.decode()
+    assert "Suggest a title" in discover
+    assert "Create a track" in discover
+    assert "Import your shelf" in discover
+    assert 'class="menu-item" type="submit">Create a track' not in discover
+    assert ">Suggest a book<" not in discover
+    assert ">Import books<" not in discover
+    settings = reader_client.get(reverse("accounts:settings")).content.decode()
+    assert "Import books and movies" in settings
+    start = reader_client.get(reverse("tracks:create"))
+    assert start.status_code == 200
+    assert "Start a track" in start.content.decode()
+
+
 def test_suggestion_becomes_a_book(reader_client, client, admin_reader):
     reader_client.post(
         reverse("suggestions:suggest"),
@@ -784,6 +859,36 @@ def test_suggestion_becomes_a_book(reader_client, client, admin_reader):
     assert suggestion.work_id is not None
 
 
+def test_a_movie_suggestion_can_be_approved(reader_client, client, admin_reader):
+    page = reader_client.get(reverse("suggestions:suggest"), {"title": "Stalker", "kind": "movie"}).content.decode()
+    assert "Suggest a book or movie" in page
+    assert 'value="Stalker"' in page
+    reader_client.post(
+        reverse("suggestions:suggest"),
+        {
+            "kind": "movie",
+            "title": "Stalker",
+            "author": "Andrei Tarkovsky",
+            "year": "1979",
+            "difficulty": "",
+            "note": "A journey into the Zone.",
+            "url": "",
+            "ol_work": "",
+        },
+    )
+    suggestion = Suggestion.objects.get(title="Stalker")
+    assert suggestion.kind == Suggestion.Kind.MOVIE
+    client.force_login(admin_reader)
+    client.post(
+        reverse("suggestions:decide", args=[suggestion.pk]),
+        {"status": "approved", "reason": "", "difficulty": "challenging"},
+    )
+    suggestion.refresh_from_db()
+    assert suggestion.status == Suggestion.Status.APPROVED
+    assert suggestion.movie_id is not None
+    assert suggestion.movie.title == "Stalker"
+
+
 def test_import_matches_a_title(reader_client, reader, book):
     csv = "Title,Author,Exclusive Shelf\nPride and Prejudice,Jane Austen,read\nMissing Book,Nobody,to-read\n"
     chooser = reader_client.get(reverse("bookshelf:import"))
@@ -802,6 +907,25 @@ def test_import_matches_a_title(reader_client, reader, book):
     assert b"Pride and Prejudice" in story.content
 
 
+def test_letterboxd_import_matches_a_movie(reader_client, reader):
+    from catalogue.services import movie_create
+
+    movie = movie_create(title="The Matrix", director="Lana Wachowski, Lilly Wachowski", year=1999)
+    chooser = reader_client.get(reverse("bookshelf:import")).content.decode()
+    assert "Letterboxd" in chooser
+    csv = "Date,Name,Year,Letterboxd URI\n2024-01-01,The Matrix,1999,https://boxd.it/matrix\nMissing Film,1990,\n"
+    preview = reader_client.post(
+        reverse("bookshelf:import"),
+        {"source": "letterboxd", "export": _file(csv, name="watched.csv")},
+    )
+    assert preview.status_code == 200
+    assert b"The Matrix" in preview.content
+    reader_client.post(reverse("bookshelf:import"), {"confirm": "1"})
+    from bookshelf.models import Watch
+
+    assert Watch.objects.get(user=reader, movie=movie).status == Watch.Status.WATCHED
+
+
 def test_signup_can_skip_the_profile_and_the_import(client, reader):
     reader.welcome = reader.Welcome.PROFILE
     reader.save(update_fields=["welcome"])
@@ -810,8 +934,10 @@ def test_signup_can_skip_the_profile_and_the_import(client, reader):
     body = page.content.decode()
     assert "Set up your account" in body
     assert "Your profile" in body
-    assert "Import from Goodreads or The StoryGraph" in body
+    assert "Import your shelf" in body
     assert "Languages you speak" not in body
+    assert "Science" in body
+    assert "Mythology" in body
     imported = client.get(reverse("accounts:welcome_import"))
     # still on the profile step until they continue
     assert imported.url == reverse("accounts:welcome")
@@ -820,7 +946,8 @@ def test_signup_can_skip_the_profile_and_the_import(client, reader):
     step = client.get(skipped.url).content.decode()
     assert "Goodreads" in step
     assert "The StoryGraph" in step
-    assert "Import from Goodreads or The StoryGraph" in step
+    assert "Import your shelf" in step
+    assert "Letterboxd" in step
     reader.refresh_from_db()
     assert reader.welcome == reader.Welcome.IMPORT
     done = client.post(reverse("accounts:welcome_import"), {"skip": "1"})
@@ -887,7 +1014,7 @@ def test_adding_from_open_library_puts_it_on_the_shelf(reader_client, reader, mo
     assert b"Not here yet" in response.content
 
 
-def _file(text: str):
+def _file(text: str, name: str = "export.csv"):
     from django.core.files.uploadedfile import SimpleUploadedFile
 
-    return SimpleUploadedFile("export.csv", text.encode(), content_type="text/csv")
+    return SimpleUploadedFile(name, text.encode(), content_type="text/csv")

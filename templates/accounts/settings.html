@@ -5,8 +5,13 @@
     <div class="row g-4">
       <div class="lg:col-8">
         <div class="card card-body">
-          <h1 class="h3">Settings</h1>
-          <p class="fg-3">Signed in as {{ request.user.email }} · <a href="{% url 'account_email' %}">email</a> · <a href="{% url 'account_change_password' %}">password</a></p>
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+              <h1 class="h3 mb-1">Settings</h1>
+              <p class="fg-3 mb-0">Signed in as {{ request.user.email }} · <a href="{% url 'account_email' %}">email</a> · <a href="{% url 'account_change_password' %}">password</a></p>
+            </div>
+            <a class="btn-outline theme-secondary btn-sm" href="{{ request.user.get_absolute_url }}">View your profile</a>
+          </div>
           <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {% include "includes/fields.html" %}
@@ -15,6 +20,11 @@
         </div>
       </div>
       <div class="lg:col-4">
+        <div class="card card-body mb-4">
+          <h2 class="h5">Import your shelf</h2>
+          <p class="small">Bring books from Goodreads or The StoryGraph, and movies from Letterboxd.</p>
+          <a class="btn-outline theme-primary" href="{% url 'bookshelf:import' %}">Import books and movies</a>
+        </div>
         <div class="card card-body">
           <h2 class="h5">Delete account</h2>
           <p class="small">This removes your profile, shelf, tracks and messages.</p>
