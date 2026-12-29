@@ -322,7 +322,8 @@ def test_a_track_page_is_a_shelf_and_a_path(client, book):
     assert "cycling" in body
     assert 'aria-label="Book"' in body
     assert "media-kinds" in body
-    assert 'crossorigin="anonymous"' in body
+    assert "cover-spinner" in body
+    assert "track-shelf-img" in body
 
 
 def test_tracks_are_on_the_page_and_load_more(client):
@@ -397,13 +398,14 @@ def test_discover_cards_show_media_type_and_counts(client, book):
     assert "1 more" in results
     assert longer.title in results
     assert results.count(" more") == 1
-    assert 'crossorigin="anonymous"' in results
+    assert "cover-spinner" in results
+    assert 'crossorigin="anonymous"' not in results
 
     home = client.get(reverse("home")).content.decode()
     assert "How the novel grew up" in home
     assert "track-card-title" in home
     assert "Why this track" not in home
-    assert 'crossorigin="anonymous"' in home
+    assert "cover-spinner" in home
 
 
 def test_bootstrap_loads_from_the_app(client):

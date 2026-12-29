@@ -2,9 +2,13 @@
   <span class="track-card-art track-backdrop track-backdrop-{{ backdrop }}"{% if backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
     {% if status %}<span class="track-card-status">{{ status }}</span>{% endif %}
     {% for cover in covers %}
-      <span class="track-card-cover" style="z-index: {{ forloop.counter }}">
+      <span class="track-card-cover{% if cover %} is-pending{% endif %}" style="z-index: {{ forloop.counter }}">
         {% if cover %}
-          <img src="{{ cover }}" alt="" crossorigin="anonymous">
+          <span class="cover-spinner" role="status">
+            <span class="spinner-border spinner-sm" aria-hidden="true"></span>
+            <span class="visually-hidden">Loading the cover</span>
+          </span>
+          <img src="{{ cover }}" alt="" decoding="async">
         {% else %}
           <span></span>
         {% endif %}
