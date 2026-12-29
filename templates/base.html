@@ -7,6 +7,10 @@
     <meta name="description" content="The right books and movies, in the right order. Tracks through a subject, a shelf, and readers to ask.">
     <meta name="theme-color" content="#ffffff">
     <meta name="htmx-config" content='{"historyCacheSize": 0}'>
+    {% if azure_media_origin %}
+      <link rel="preconnect" href="{{ azure_media_origin }}" crossorigin>
+      <link rel="dns-prefetch" href="{{ azure_media_origin }}">
+    {% endif %}
     {% include "includes/icons.html" %}
     <script src="{% static 'js/theme.js' %}"></script>
     <title>{% block title %}OpenRead{% endblock %}</title>

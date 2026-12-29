@@ -1,5 +1,6 @@
 /* Paint track cards and the detail shelf from the colours of their covers.
-   The named backdrop stays until the pictures can be read. */
+   Visible pictures load like every other cover. Colour sampling uses a CORS
+   copy, so a cached cover from a book page cannot block the card. */
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -112,13 +113,74 @@ const spreadColours = (colours) => {
   return [colours[0], colours[Math.floor((colours.length - 1) / 2)], colours[colours.length - 1]];
 };
 
-const paintSurface = (surface) => {
-  if (surface.dataset.mix === "1" || surface.classList.contains("track-card-pending")) return;
+const corsUrl = (src) => {
+  const url = new URL(src, location.href);
+  url.searchParams.set("cors", "1");
+  return url.href;
+};
+
+const sameOrigin = (src) => {
+  try {
+    return new URL(src, location.href).origin === location.origin;
+  } catch {
+    return false;
+  }
+};
+
+const loadCorsCover = (src) =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = corsUrl(src);
+  });
+
+const sampleSources = async (images) => {
+  const chosen = images.filter((img) => img.naturalWidth > 0).slice(0, 3);
+  const samples = await Promise.all(
+    chosen.map(async (img) => {
+      if (sameOrigin(img.currentSrc || img.src)) return sampleCover(img);
+      const corsImg = await loadCorsCover(img.currentSrc || img.src);
+      return corsImg ? sampleCover(corsImg) : null;
+    }),
+  );
+  return samples.filter(Boolean);
+};
+
+const markCover = (img) => {
+  const cover = img.closest(".track-card-cover");
+  if (!cover) return;
+  cover.classList.remove("is-pending");
+  if (img.naturalWidth > 0) cover.classList.add("is-loaded");
+  else cover.classList.add("is-missing");
+};
+
+const watchCover = (img) => {
+  if (img.dataset.coverWatched === "1") {
+    if (img.complete) markCover(img);
+    return;
+  }
+  img.dataset.coverWatched = "1";
+  img.addEventListener("load", () => markCover(img));
+  img.addEventListener("error", () => markCover(img));
+  if (img.complete) markCover(img);
+};
+
+const paintSurface = async (surface) => {
+  if (surface.dataset.mix === "1" || surface.dataset.mixing === "1" || surface.classList.contains("track-card-pending")) {
+    return;
+  }
   const images = [...surface.querySelectorAll(".track-card-cover img")];
   if (!images.length) return;
-  if (images.some((img) => !img.complete)) return;
-  const sampled = images.map((img) => (img.naturalWidth > 0 ? sampleCover(img) : null)).filter(Boolean);
-  if (!sampled.length) return;
+  const ready = images.filter((img) => img.complete && img.naturalWidth > 0);
+  const pending = images.some((img) => !img.complete);
+  if (!ready.length) return;
+  if (pending && ready.length < 3) return;
+  surface.dataset.mixing = "1";
+  const sampled = await sampleSources(ready);
+  surface.dataset.mixing = "0";
+  if (!sampled.length || surface.dataset.mix === "1") return;
   const colours = spreadColours(sampled);
   while (colours.length < 3) colours.push(colours[colours.length - 1]);
   const donor = sampled.reduce((best, colour) => (chromaOf(colour) > chromaOf(best) ? colour : best), sampled[0]);
@@ -139,12 +201,13 @@ const paintSurface = (surface) => {
 };
 
 const watchSurface = (surface) => {
+  const images = [...surface.querySelectorAll(".track-card-cover img")];
+  images.forEach(watchCover);
   if (surface.dataset.watching === "1") {
     paintSurface(surface);
     return;
   }
   surface.dataset.watching = "1";
-  const images = [...surface.querySelectorAll(".track-card-cover img")];
   const ready = () => paintSurface(surface);
   images.forEach((img) => {
     img.addEventListener("load", ready);

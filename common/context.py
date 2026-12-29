@@ -21,8 +21,24 @@ def navigation(request):
         "nav_query": request.GET.get("q", "").strip(),
         "on_discover": path == "/discover/" or path == "/discover",
         "on_shelf": path.startswith("/bookshelf"),
+        "azure_media_origin": azure_media_origin(),
         **scope,
     }
+
+
+def azure_media_origin() -> str:
+    """Blob origin for cover preconnect. Empty when media is served by the app."""
+    from django.conf import settings
+
+    connection = settings.AZURE_STORAGE_CONNECTION_STRING
+    if not connection:
+        return ""
+    for part in connection.split(";"):
+        if part.startswith("AccountName="):
+            account = part.split("=", 1)[1].strip()
+            if account:
+                return f"https://{account}.blob.core.windows.net"
+    return ""
 
 
 def selected_tags(request) -> list[str]:
