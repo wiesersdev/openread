@@ -2,7 +2,7 @@ from django import forms, template
 from django.contrib.staticfiles.storage import staticfiles_storage
 
 from common.languages import language_name
-from tracks.backdrops import for_track
+from tracks.backdrops import fallback_for, for_track
 
 register = template.Library()
 
@@ -106,6 +106,7 @@ def track_shelf(track, large=False):
         "total": total,
         "more": max(total - 10, 0),
         "backdrop": for_track(track),
+        "fallback": fallback_for(track),
         "large": large,
     }
 
@@ -130,6 +131,7 @@ def track_row(track):
         "movie_count": movie_count,
         "tagline": track.tagline or "",
         "backdrop": for_track(track),
+        "fallback": fallback_for(track),
     }
 
 
@@ -165,6 +167,7 @@ def _track_card_media(track):
         "span": span,
         "tagline": track.tagline or "",
         "backdrop": for_track(track),
+        "fallback": fallback_for(track),
     }
 
 
@@ -178,6 +181,14 @@ def track_card(track, showcase=False, status="", progress=""):
         "progress": progress,
         **_track_card_media(track),
     }
+
+
+@register.simple_tag
+def track_preview_covers(track):
+    """The first few cover URLs, for the background preview on the track form."""
+    if track is None:
+        return []
+    return [url for stop in list(track.stops.all())[:3] if (url := _stop_cover(stop))]
 
 
 @register.filter

@@ -125,14 +125,20 @@ def test_an_owner_picks_the_track_background(reader_client, reader, book):
 
     track = track_create(owner=reader, title="A bright list", description="", works=[book])
     edit = reader_client.get(reverse("tracks:edit", args=[track.slug]))
+    assert b"From the covers" in edit.content
     assert b"Citrine" in edit.content
     assert b"Aurora" in edit.content
+    assert b"track-backdrop-swatch track-backdrop-covers" in edit.content
     assert b"track-backdrop-swatch track-backdrop-citrine" in edit.content
     assert b"track-backdrop-mark" in edit.content
+    assert b'value="covers"' in edit.content
     assert b"checked" in edit.content
     assert b'value="photo"' in edit.content
     assert b'id="id_image"' in edit.content
     assert b'form="delete-track"' in edit.content
+    page = reader_client.get(track.get_absolute_url())
+    assert b"track-backdrop-covers" in page.content
+    assert b"data-cover-mix" in page.content
 
     saved = reader_client.post(
         reverse("tracks:edit", args=[track.slug]),
@@ -158,7 +164,7 @@ def test_an_owner_uploads_a_track_background(reader_client, reader, book):
         {"title": "A pictured list", "description": "", "slugs": book.slug, "backdrop": "photo"},
     )
     assert missing.status_code == 200
-    assert "Choose a picture to upload, or pick a colour." in missing.content.decode()
+    assert "Choose a picture to upload, or pick another background." in missing.content.decode()
 
     buffer = BytesIO()
     Image.new("RGB", (4, 4), (12, 80, 160)).save(buffer, format="PNG")

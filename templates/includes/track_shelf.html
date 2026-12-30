@@ -1,4 +1,4 @@
-<div class="track-card-band track-backdrop track-backdrop-{{ backdrop }}{% if large %} track-card-band-lg track-shelf-on-field{% endif %}" style="--cover-width: {{ cover_width }}%; --cover-overlap: {{ overlap }}; --cover-spread: {{ spread }};{% if backdrop == 'photo' and track.image %} background-image: url('{{ track.image.url }}');{% endif %}">
+<div class="track-card-band{% if backdrop == 'covers' %} track-backdrop-covers{% else %} track-backdrop track-backdrop-{{ backdrop }}{% endif %}{% if large %} track-card-band-lg track-shelf-on-field{% endif %}" style="--cover-width: {{ cover_width }}%; --cover-overlap: {{ overlap }}; --cover-spread: {{ spread }};{% if backdrop == 'photo' and track.image %} background-image: url('{{ track.image.url }}');{% endif %}"{% if backdrop == "covers" %} data-cover-mix data-fallback="{{ fallback }}"{% endif %}>
   {% for cover in covers %}
     <div class="track-card-cover{% if cover.src %} is-pending{% endif %}" style="transform: rotate({{ cover.rotate }}deg); z-index: {{ cover.z }};">
       {% if cover.src %}

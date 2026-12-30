@@ -1,6 +1,6 @@
-"""Colour fields for a track card. A blank choice follows the slug, so the catalogue
-is coloured before anyone picks one."""
+"""Backgrounds for a track card. A blank choice follows the covers."""
 
+COVERS = "covers"
 PHOTO = "photo"
 
 BACKDROPS = (
@@ -17,12 +17,8 @@ BACKDROPS = (
 _IDS = {key for key, _name in BACKDROPS}
 
 
-def for_track(track) -> str:
-    chosen = (getattr(track, "backdrop", "") or "").strip()
-    if chosen == PHOTO and getattr(track, "image", None):
-        return PHOTO
-    if chosen in _IDS:
-        return chosen
+def fallback_for(track) -> str:
+    """A colour to use when the covers cannot be sampled."""
     hashed = 0
     for character in track.slug or "":
         hashed = (hashed * 33 + ord(character)) & 0xFFFFFFFF
@@ -30,5 +26,14 @@ def for_track(track) -> str:
     return ids[hashed % len(ids)]
 
 
+def for_track(track) -> str:
+    chosen = (getattr(track, "backdrop", "") or "").strip()
+    if chosen == PHOTO and getattr(track, "image", None):
+        return PHOTO
+    if chosen in _IDS:
+        return chosen
+    return COVERS
+
+
 def choices_for(track) -> list[tuple[str, str]]:
-    return [*BACKDROPS, (PHOTO, "Your picture")]
+    return [(COVERS, "From the covers"), *BACKDROPS, (PHOTO, "Your picture")]

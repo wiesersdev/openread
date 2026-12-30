@@ -1,5 +1,5 @@
 <a class="track-card text-decoration-none" href="{{ track.get_absolute_url }}">
-  <span class="track-card-art track-backdrop track-backdrop-{{ backdrop }}"{% if backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
+  <span class="track-card-art{% if backdrop == 'covers' %} track-backdrop-covers{% else %} track-backdrop track-backdrop-{{ backdrop }}{% endif %}"{% if backdrop == "covers" %} data-cover-mix data-fallback="{{ fallback }}"{% elif backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
     {% if status %}<span class="track-card-status">{{ status }}</span>{% endif %}
     {% for cover in covers %}
       <span class="track-card-cover{% if cover %} is-pending{% endif %}" style="z-index: {{ forloop.counter }}">
