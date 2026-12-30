@@ -1,4 +1,5 @@
 from catalogue.clients.wikidata import cover_of, cover_url
+from catalogue.management.commands.fetch_covers import _choose, _cover_id, _follow
 
 
 def image(name: str, of: str) -> dict:
@@ -50,3 +51,40 @@ def test_cover_url_searches_by_title_and_author():
     url = cover_url(item=None, ol_id=None, title="Emma", author="Jane Austen", run=run)
     assert url is not None
     assert "Emma_cover.jpg" in url
+
+
+def test_choose_keeps_a_cover_when_the_open_library_title_is_in_another_language():
+    docs = [
+        {
+            "key": "/works/OL1W",
+            "title": "海辺のカフカ",
+            "author_name": ["村上春樹"],
+            "cover_i": 4982600,
+            "edition_count": 20,
+            "first_publish_year": 2002,
+        },
+        {
+            "key": "/works/OL2W",
+            "title": "A Study Guide for Kafka on the Shore",
+            "author_name": ["Gale"],
+            "cover_i": 1,
+            "edition_count": 1,
+            "first_publish_year": 2002,
+        },
+    ]
+    chosen = _choose(docs, "Kafka on the Shore", 2002, author="Haruki Murakami")
+    assert chosen is not None
+    assert chosen["cover_i"] == 4982600
+
+
+def test_open_library_work_redirects_are_followed(monkeypatch):
+    def fake_get(url, params=None, timeout=20):
+        if url.endswith("/works/OL1W.json"):
+            return {"type": {"key": "/type/redirect"}, "location": "/works/OL2W"}
+        if url.endswith("/works/OL2W.json"):
+            return {"title": "Kafka on the Shore", "covers": [-1, 4982600]}
+        raise AssertionError(url)
+
+    monkeypatch.setattr("catalogue.management.commands.fetch_covers.get_json", fake_get)
+    assert _follow("/works/OL1W.json")["title"] == "Kafka on the Shore"
+    assert _cover_id("OL1W") == 4982600

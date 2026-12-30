@@ -1,8 +1,8 @@
 """Find a cover for each book that does not have one, and keep the file locally.
 
-Open Library is searched by title and author. A book with no cover there is looked up on Wikidata,
-which points at a picture on Wikimedia Commons. One request a second. The picture is saved on an
-edition of that book, under media/book_covers/.
+Open Library is searched by title and author, then by the work's Open Library id. A book with no
+cover there is looked up on Wikidata, which points at a picture on Wikimedia Commons. One request a
+second. The picture is saved on an edition of that book, under media/book_covers/.
 
     python manage.py fetch_covers
     python manage.py fetch_covers --limit 5
@@ -19,14 +19,15 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from PIL import Image, UnidentifiedImageError
 
-from catalogue.clients.openlibrary import Unavailable
+from catalogue.clients.openlibrary import BASE, Unavailable, get_json
 from catalogue.clients.wikidata import cover_url
 from catalogue.models import Edition, Expression, Work
 
 USER_AGENT = "OpenRead/1.0 (+https://github.com/jerwieser/openread)"
-SEARCH = "https://openlibrary.org/search.json"
+SEARCH = f"{BASE}/search.json"
 COVERS = "https://covers.openlibrary.org/b/id"
 PAUSE = 1.0
+SEARCH_FIELDS = "key,title,author_name,cover_i,edition_count,first_publish_year"
 
 
 def _get(url: str, params: dict | None = None, timeout: float = 20, accept: str = "application/json") -> bytes:
@@ -36,17 +37,70 @@ def _get(url: str, params: dict | None = None, timeout: float = 20, accept: str 
         return response.read()
 
 
+def _docs(params: dict) -> list[dict]:
+    payload = get_json(SEARCH, {**params, "fields": SEARCH_FIELDS, "limit": 10})
+    return payload.get("docs") or []
+
+
 def _search(title: str, author: str) -> list[dict]:
-    payload = _get(
-        SEARCH,
-        {"title": title, "author": author, "fields": "title,cover_i,edition_count,first_publish_year", "limit": 10},
-    )
-    return json.loads(payload).get("docs", [])
+    named = author and author.casefold() != "various authors"
+    docs = _docs({"title": title, "author": author} if named else {"title": title})
+    if any(doc.get("cover_i") for doc in docs):
+        return docs
+    return _docs({"q": f"{title} {author}".strip() if named else title})
 
 
-def _choose(docs: list[dict], title: str, year: int | None) -> dict | None:
-    titled = [doc for doc in docs if doc.get("cover_i") and str(doc.get("title", "")).casefold() == title.casefold()]
-    pool = titled or [doc for doc in docs if doc.get("cover_i")]
+def _follow(path: str) -> dict:
+    data = get_json(f"{BASE}{path}")
+    for _ in range(5):
+        if (data.get("type") or {}).get("key") != "/type/redirect":
+            return data
+        location = str(data.get("location") or "")
+        if not location:
+            return data
+        data = get_json(f"{BASE}{location}{'' if location.endswith('.json') else '.json'}")
+    return data
+
+
+def _cover_id(ol_id: str | None) -> int | None:
+    if not ol_id:
+        return None
+    ol_id = ol_id.strip()
+    if ol_id.endswith("W"):
+        data = _follow(f"/works/{ol_id}.json")
+    elif ol_id.endswith("M"):
+        data = _follow(f"/books/{ol_id}.json")
+    else:
+        return None
+    for cover in data.get("covers") or []:
+        if isinstance(cover, int) and cover > 0:
+            return cover
+    if ol_id.endswith("M"):
+        works = data.get("works") or []
+        key = str((works[0] or {}).get("key") or "") if works else ""
+        parent = key.rsplit("/", 1)[-1]
+        if parent.endswith("W"):
+            return _cover_id(parent)
+    return None
+
+
+def _choose(docs: list[dict], title: str, year: int | None, author: str = "", ol_id: str = "") -> dict | None:
+    pool = [doc for doc in docs if doc.get("cover_i")]
+    if ol_id:
+        keyed = [doc for doc in pool if str(doc.get("key") or "").endswith(ol_id)]
+        pool = keyed or pool
+    titled = [doc for doc in pool if str(doc.get("title", "")).casefold() == title.casefold()]
+    pool = titled or pool
+    if author and author.casefold() != "various authors":
+        authored = [
+            doc
+            for doc in pool
+            if any(
+                author.casefold() in str(name).casefold() or str(name).casefold() in author.casefold()
+                for name in (doc.get("author_name") or [])
+            )
+        ]
+        pool = authored or pool
     if not pool:
         return None
 
@@ -113,8 +167,17 @@ class Command(BaseCommand):
             fetched = None
             source = "Open Library"
             try:
-                chosen = _choose(_search(expression.title, author), expression.title, work.year)
+                chosen = _choose(
+                    _search(expression.title, author),
+                    expression.title,
+                    work.year,
+                    author=author,
+                    ol_id=work.ol_work or "",
+                )
                 url = f"{COVERS}/{chosen['cover_i']}-L.jpg" if chosen else None
+                if url is None:
+                    cover_id = _cover_id(work.ol_work)
+                    url = f"{COVERS}/{cover_id}-L.jpg" if cover_id else None
                 fetched = _picture(url) if url else None
             except (OSError, json.JSONDecodeError, KeyError, Unavailable) as error:
                 self.stdout.write(f"{label}: Open Library failed ({error})")
