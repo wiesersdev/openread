@@ -1,0 +1,33 @@
+<div class="d-flex flex-column sm:flex-row gap-4 align-items-start">
+  <div class="quick-cover mx-auto sm:mx-0">
+    {% include "includes/cover.html" with src=film.poster title=film.title author=film.director %}
+  </div>
+  <div class="flex-grow-1 min-w-0">
+    <h2 class="h3 fw-bold mb-1">{{ film.title }}</h2>
+    <p class="fs-lg mb-2">{{ film.director }}</p>
+    <p class="small fg-3 mb-3 media-meta justify-content-start">
+      {% include "includes/media_kind.html" with kind="movie" %}
+      <span>{% if film.year %}{{ film.year }} · {% endif %}Wikidata</span>
+    </p>
+    {% if film.blurb %}<p class="fg-2 mb-3">{{ film.blurb }}</p>{% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      {% if request.user.is_authenticated %}
+        <form hx-post="{% url 'catalogue:films_add' %}" hx-target="#book-dialog-body" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="wikidata" value="{{ film.wikidata }}">
+          <input type="hidden" name="title" value="{{ film.title }}">
+          <input type="hidden" name="director" value="{{ film.director }}">
+          <input type="hidden" name="year" value="{{ film.year|default:'' }}">
+          <input type="hidden" name="poster" value="{{ film.poster }}">
+          <input type="hidden" name="overview" value="{{ film.blurb }}">
+          <input type="hidden" name="q" value="{{ query }}">
+          <button class="btn-solid btn-styled theme-primary" type="submit">
+            {% include "includes/icon.html" with name="bookmark" %}Save for later
+          </button>
+        </form>
+      {% else %}
+        <a class="btn-solid btn-styled theme-primary" href="{% url 'account_login' %}?next={{ next|urlencode }}">{% include "includes/icon.html" with name="bookmark" %}Save for later</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

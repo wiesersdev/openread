@@ -318,16 +318,24 @@ def test_search_finds_a_title(client, book):
     page = client.get(reverse("discover"), {"q": "pride"})
     assert page.status_code == 200
     results = page.content.split(b'id="results"', 1)[1].split(b'id="elsewhere"', 1)[0]
-    assert b"Pride and Prejudice" in results
+    assert b"Pride and Prejudice" not in results
     assert b"track-card-pending" not in results
+    books = page.content.split(b'id="books"', 1)[1].split(b'id="movies"', 1)[0]
+    assert b"Pride and Prejudice" in books
+    assert b"Jane Austen" in books
+    assert b"media-poster" in books
+    assert b"classics" not in books
 
     found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
     assert found.status_code == 200
+    assert b'id="matching-tracks-heading"' in found.content
+    assert found.content.index(b'id="tracks"') < found.content.index(b'id="books"')
     assert b"Pride and Prejudice" in found.content
     assert b'aria-label="Book"' in found.content
     assert b"cover-fallback" in found.content
     assert b"AUSTEN" not in found.content
     assert b"Austen" in found.content
+    assert b"media-poster-title" in found.content
 
     other = client.get(
         reverse("discover"),
@@ -336,7 +344,8 @@ def test_search_finds_a_title(client, book):
     )
     assert other.status_code == 200
     assert b"Pride and Prejudice" not in other.content
-    assert b"Nothing matches that." in other.content
+    assert b"No tracks match that." in other.content
+    assert b'id="matching-tracks-heading"' in other.content
 
 
 def test_a_book_swap_does_not_load_every_edition(client, book):
@@ -797,7 +806,7 @@ def test_a_topic_label_scopes_matching_books(client, book):
         HTTP_HX_REQUEST="true",
     ).content.decode()
     assert "Pride and Prejudice" not in other
-    assert "Nothing matches that." in other
+    assert "No tracks match that." in other
 
 
 def test_reflections_are_not_on_the_site(reader_client, book):
@@ -982,6 +991,7 @@ def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch
             "docs": [
                 {"key": "/works/OL1W", "title": "Already here", "author_name": ["Ann"]},
                 {"key": "/works/OL9W", "title": "Also here", "author_name": ["Ann"]},
+                {"key": "/works/OL8W", "title": "Pride and Prejudice", "author_name": ["Jane Austen"]},
                 {
                     "key": "/works/OL2W",
                     "title": "Not here yet",
@@ -989,6 +999,8 @@ def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch
                     "first_publish_year": 1999,
                     "cover_i": 5,
                     "edition_count": 2,
+                    "first_sentence": ["A short line about the book."],
+                    "isbn": ["9780141439518"],
                 },
             ]
         }
@@ -996,28 +1008,68 @@ def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch
     monkeypatch.setattr("catalogue.elsewhere.get_json", fake)
     page = client.get(reverse("catalogue:open_library"), {"q": "pride", "tags": "cycling"})
     assert b"Not here yet" in page.content
+    assert b"Bea" in page.content
+    assert b"Open Library" in page.content
+    assert b"media-poster" in page.content
+    assert b"A short line about the book." not in page.content
+    assert b"Save for later" not in page.content
     assert b"Already here" not in page.content
     assert b"Also here" not in page.content
-    assert b"tags%3Dcycling" in page.content
+    assert b"Pride and Prejudice" not in page.content
+    preview = client.get(reverse("catalogue:open_library_preview"), {"q": "pride", "ol": "OL2W", "tags": "cycling"})
+    assert b"Not here yet" in preview.content
+    assert b"A short line about the book." in preview.content
+    assert b"Save for later" in preview.content
+    assert b"tags%3Dcycling" in preview.content
     discover = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
-    assert b"Not on OpenRead yet? Add a book from Open Library" in discover.content
-    assert b"the open catalogue of the world's books." in discover.content
+    assert b'id="matching-books-heading"' in discover.content
+    assert b'id="matching-movies-heading"' in discover.content
+    assert b'id="open-library-results"' in discover.content
+    assert b'id="film-results"' in discover.content
 
 
-def test_adding_from_open_library_puts_it_on_the_shelf(reader_client, reader, monkeypatch):
+def test_open_library_uses_an_isbn_cover_when_the_work_has_no_cover_id(client, monkeypatch):
+    def fake(url, params=None, timeout=20):
+        return {
+            "docs": [
+                {
+                    "key": "/works/OL3W",
+                    "title": "Only an ISBN",
+                    "author_name": ["Cara"],
+                    "isbn": ["9780141439518"],
+                }
+            ]
+        }
+
+    monkeypatch.setattr("catalogue.elsewhere.get_json", fake)
+    page = client.get(reverse("catalogue:open_library"), {"q": "isbn"})
+    assert b"Only an ISBN" in page.content
+    assert b"https://covers.openlibrary.org/b/isbn/9780141439518-M.jpg?default=false" in page.content
+    assert b"cover-fallback" in page.content
+
+
+def test_saving_from_open_library_adds_the_work_without_a_shelf_mark(reader_client, reader, monkeypatch):
     from catalogue.models import Work
 
     monkeypatch.setattr("catalogue.elsewhere.get_json", lambda url, params=None, timeout=20: {"docs": []})
     response = reader_client.post(
         reverse("catalogue:open_library_add"),
         {"ol": "OL2W", "title": "Not here yet", "author": "Bea", "year": "1999", "cover": "5", "q": "pride"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="book-dialog-body",
     )
     work = Work.objects.get(ol_work="OL2W")
     assert work.source == Work.Source.OPENLIBRARY
-    assert work.expressions.get(is_original=True).editions.get().cover_source.endswith("/5-L.jpg")
-    assert Reading.objects.get(user=reader, work=work).status == Reading.Status.WANT
+    edition = work.expressions.get(is_original=True).editions.get()
+    assert edition.cover_source.endswith("/5-L.jpg")
+    assert edition.year == 1999
+    assert not Reading.objects.filter(user=reader, work=work).exists()
     assert b"is on OpenRead now" in response.content
     assert b"Not here yet" in response.content
+    assert b'hx-swap-oob="beforeend:#flash"' in response.content
+    listing = response.content.split(b'id="open-library-results"', 1)[1]
+    assert b"is on OpenRead now" not in listing
+    assert b"Want to read" in response.content
 
 
 def _file(text: str, name: str = "export.csv"):

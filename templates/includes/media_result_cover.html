@@ -1,0 +1,22 @@
+<div class="media-result-cover">
+  <div class="cover rounded{% if src %} is-pending{% endif %}">
+    {% if src %}
+      <span class="cover-spinner" role="status">
+        <span class="spinner-border spinner-sm" aria-hidden="true"></span>
+        <span class="visually-hidden">Loading the cover</span>
+      </span>
+      <img src="{{ src }}" alt="" loading="lazy" decoding="async"
+           onload="this.closest('.cover').classList.add('is-loaded'); if (this.naturalWidth > this.naturalHeight * 1.15) this.closest('.cover').classList.add('is-wide')"
+           onerror="this.closest('.cover').classList.add('is-missing')">
+    {% endif %}
+    <span class="cover-fallback" role="img" aria-label="{{ title }}{% if author %} by {{ author }}{% endif %}">
+      <span class="cover-fallback-spine" aria-hidden="true"></span>
+      <span class="cover-fallback-body">
+        <span class="cover-fallback-rule" aria-hidden="true"></span>
+        <span class="cover-fallback-title">{{ title }}</span>
+        {% if author %}<span class="cover-fallback-author">{{ author }}</span>{% endif %}
+      </span>
+    </span>
+    {% include "includes/media_kind.html" with kind=kind %}
+  </div>
+</div>

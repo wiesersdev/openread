@@ -5,8 +5,8 @@
       {% track_card track %}
     {% endfor %}
   </div>
-{% elif page == 1 and not books %}
-  <p class="mb-0">{% if query %}Nothing matches that.{% else %}No tracks match that.{% endif %}</p>
+{% elif page == 1 %}
+  <p class="mb-0">No tracks match that.</p>
 {% endif %}
 {% if more %}
   <div class="load-more d-flex justify-content-center py-4">

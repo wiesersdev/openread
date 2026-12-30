@@ -45,7 +45,7 @@ def search_films(term: str) -> list[dict] | None:
     values = " ".join(f"wd:{item}" for item in ids)
     try:
         rows = query(
-            "SELECT ?item ?itemLabel ?year ?directorLabel ?image WHERE { "
+            "SELECT ?item ?itemLabel ?itemDescription ?year ?directorLabel ?image WHERE { "
             f"VALUES ?item {{ {values} }} "
             f"?item wdt:P31/wdt:P279* {FILM} . "
             "OPTIONAL { ?item wdt:P577 ?date . BIND(YEAR(?date) AS ?year) } "
@@ -74,6 +74,7 @@ def search_films(term: str) -> list[dict] | None:
                 "director": (row.get("directorLabel", {}).get("value") or "")[:300],
                 "year": year,
                 "poster": _poster(image) if image else "",
+                "blurb": (row.get("itemDescription", {}).get("value") or "")[:240],
             }
         )
     order = {item: index for index, item in enumerate(ids)}
@@ -81,13 +82,22 @@ def search_films(term: str) -> list[dict] | None:
     return found
 
 
-def adopt_film(*, wikidata: str, title: str, director: str, year: int | None, poster: str) -> Movie:
+def adopt_film(
+    *,
+    wikidata: str,
+    title: str,
+    director: str,
+    year: int | None,
+    poster: str,
+    overview: str = "",
+) -> Movie:
     if not ITEM.fullmatch(wikidata):
         raise ValueError(wikidata)
     return movie_create(
         title=title.strip() or "Untitled",
         director=director.strip(),
         year=year,
+        overview=overview,
         wikidata=wikidata,
         poster_source=poster,
     )

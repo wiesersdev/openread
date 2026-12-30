@@ -1,47 +1,7 @@
-{% if added %}
-  <div hx-swap-oob="beforeend:#flash">
-    <div class="alert theme-success" role="status" data-bs-delay="5000">
-      <p class="mb-0"><a class="alert-link" href="{{ added.url }}"><i>{{ added.title }}</i></a> is on OpenRead now, and on your <a class="alert-link" href="{% url 'bookshelf:index' %}?shelf=want">Want to read</a> shelf.</p>
-      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-  </div>
-{% endif %}
 {% if unavailable %}
-  <p class="small fg-2 mb-0">Open Library isn't answering right now. Try again in a moment.</p>
-{% elif not works %}
-  <p class="small fg-2 mb-0">Nothing more there for “{{ query }}”.</p>
-{% else %}
-  <ul class="list-group">
-    {% for work in works %}
-      <li class="list-group-item d-flex align-items-center gap-3">
-        {% if work.cover %}
-          <img src="{{ work.cover }}" alt="" width="36" height="54" class="rounded object-fit-cover flex-shrink-0" loading="lazy">
-        {% else %}
-          <span class="rounded bg-body-tertiary flex-shrink-0" style="width: 36px; height: 54px;" aria-hidden="true"></span>
-        {% endif %}
-        <span class="flex-grow-1 min-w-0">
-          <span class="d-block text-truncate">{{ work.title }}</span>
-          <span class="d-block small fg-2 text-truncate">
-            {{ work.author }}{% if work.year %} · {{ work.year }}{% endif %}{% if work.editions > 1 %} · {{ work.editions }} editions{% endif %}
-          </span>
-        </span>
-        {% if request.user.is_authenticated %}
-          <input type="hidden" name="ol" value="{{ work.ol }}">
-          <input type="hidden" name="title" value="{{ work.title }}">
-          <input type="hidden" name="author" value="{{ work.author }}">
-          <input type="hidden" name="year" value="{{ work.year|default:'' }}">
-          <input type="hidden" name="cover" value="{{ work.cover_id|default:'' }}">
-          <input type="hidden" name="q" value="{{ query }}">
-          <button class="btn-outline theme-primary btn-sm" type="button"
-                  hx-post="{% url 'catalogue:open_library_add' %}"
-                  hx-target="#open-library-results" hx-swap="innerHTML" hx-include="closest li">
-            {% include "includes/icon.html" with name="bookmark" %}Want to read
-            <span class="visually-hidden">: {{ work.title }}</span>
-          </button>
-        {% else %}
-          <a class="btn-outline theme-primary btn-sm" href="{% url 'account_login' %}?next={{ next|urlencode }}">{% include "includes/icon.html" with name="bookmark" %}Want to read<span class="visually-hidden">: {{ work.title }}</span></a>
-        {% endif %}
-      </li>
-    {% endfor %}
-  </ul>
+  <p class="media-poster-status fg-2">Open Library isn't answering right now. Try again in a moment.</p>
+{% elif works %}
+  {% for work in works %}
+    {% include "includes/media_poster.html" with preview=work.preview cover=work.cover title=work.title author=work.author kind="book" source="Open Library" %}
+  {% endfor %}
 {% endif %}

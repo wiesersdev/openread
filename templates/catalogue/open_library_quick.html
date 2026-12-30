@@ -1,0 +1,38 @@
+<div class="d-flex flex-column sm:flex-row gap-4 align-items-start">
+  <div class="quick-cover mx-auto sm:mx-0">
+    {% include "includes/cover.html" with src=work.cover title=work.title author=work.author %}
+  </div>
+  <div class="flex-grow-1 min-w-0">
+    <h2 class="h3 fw-bold mb-1">{{ work.title }}</h2>
+    {% if work.subtitle %}<p class="small fg-3 fst-italic mb-1">{{ work.subtitle }}</p>{% endif %}
+    <p class="fs-lg mb-2">{{ work.author }}</p>
+    <p class="small fg-3 mb-3 media-meta justify-content-start">
+      {% include "includes/media_kind.html" with kind="book" %}
+      <span>
+        {% if work.year %}{{ work.year }}{% endif %}
+        {% if work.editions > 1 %}{% if work.year %} · {% endif %}{{ work.editions }} editions{% endif %}
+        · Open Library
+      </span>
+    </p>
+    {% if work.blurb %}<p class="fg-2 mb-3">{{ work.blurb }}</p>{% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      {% if request.user.is_authenticated %}
+        <form hx-post="{% url 'catalogue:open_library_add' %}" hx-target="#book-dialog-body" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="ol" value="{{ work.ol }}">
+          <input type="hidden" name="title" value="{{ work.title }}">
+          <input type="hidden" name="author" value="{{ work.author }}">
+          <input type="hidden" name="year" value="{{ work.year|default:'' }}">
+          <input type="hidden" name="cover" value="{{ work.cover_id|default:'' }}">
+          <input type="hidden" name="cover_source" value="{{ work.cover_source }}">
+          <input type="hidden" name="q" value="{{ query }}">
+          <button class="btn-solid btn-styled theme-primary" type="submit">
+            {% include "includes/icon.html" with name="bookmark" %}Save for later
+          </button>
+        </form>
+      {% else %}
+        <a class="btn-solid btn-styled theme-primary" href="{% url 'account_login' %}?next={{ next|urlencode }}">{% include "includes/icon.html" with name="bookmark" %}Save for later</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

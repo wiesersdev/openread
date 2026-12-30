@@ -1,3 +1,4 @@
+{% load openread %}
 <div class="d-flex flex-column sm:flex-row gap-4 align-items-start">
   <div class="quick-cover mx-auto sm:mx-0">
     {% include "includes/cover.html" with src=movie.cover title=movie.title author=movie.authors %}
@@ -9,6 +10,7 @@
       {% include "includes/media_kind.html" with kind="movie" %}
       {% if movie.year %}<span>{{ movie.year }}</span>{% endif %}
     </p>
+    {% if movie.overview %}<p class="fg-2 mb-3">{{ movie.overview|first_paragraph }}</p>{% endif %}
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       {% include "includes/movie_status.html" %}
       <a class="btn-solid theme-secondary" href="{{ movie.movie.get_absolute_url }}">Open its page{% include "includes/icon.html" with name="arrow-right" %}</a>
