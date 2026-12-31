@@ -49,7 +49,7 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     bio = models.TextField(blank=True)
     languages = ArrayField(models.CharField(max_length=20), default=list, blank=True)
     study_fields = ArrayField(models.CharField(max_length=100), default=list, blank=True)
-    photo = models.ImageField(upload_to="user_profiles/", blank=True)
+    photo = models.ImageField(upload_to="user_profiles/", max_length=255, blank=True)
 
     site_language = models.CharField(max_length=20, default="en")
     reading_languages = ArrayField(models.CharField(max_length=20), default=list, blank=True)

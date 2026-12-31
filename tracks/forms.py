@@ -51,7 +51,7 @@ class TrackForm(forms.Form):
         if image:
             cleaned["backdrop"] = PHOTO
         elif backdrop == PHOTO and not getattr(self.track, "image", None):
-            self.add_error("backdrop", "Choose a picture to upload, or pick a colour.")
+            self.add_error("backdrop", "Choose a picture to upload, or pick another background.")
         return cleaned
 
     def clean_slugs(self) -> list[str]:

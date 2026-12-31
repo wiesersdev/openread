@@ -1,5 +1,5 @@
 <a class="book-track-row text-decoration-none" href="{{ track.get_absolute_url }}">
-  <span class="book-track-art track-backdrop track-backdrop-{{ backdrop }}"{% if backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
+  <span class="book-track-art{% if backdrop == 'covers' %} track-backdrop-covers{% else %} track-backdrop track-backdrop-{{ backdrop }}{% endif %}"{% if backdrop == "covers" %} data-cover-mix data-fallback="{{ fallback }}"{% elif backdrop == "photo" and track.image %} style="background-image: url('{{ track.image.url }}');"{% endif %}>
     {% for cover in covers %}
       <span class="book-track-cover" style="z-index: {{ forloop.counter }}">
         {% if cover %}

@@ -125,14 +125,20 @@ def test_an_owner_picks_the_track_background(reader_client, reader, book):
 
     track = track_create(owner=reader, title="A bright list", description="", works=[book])
     edit = reader_client.get(reverse("tracks:edit", args=[track.slug]))
+    assert b"From the covers" in edit.content
     assert b"Citrine" in edit.content
     assert b"Aurora" in edit.content
+    assert b"track-backdrop-swatch track-backdrop-covers" in edit.content
     assert b"track-backdrop-swatch track-backdrop-citrine" in edit.content
     assert b"track-backdrop-mark" in edit.content
+    assert b'value="covers"' in edit.content
     assert b"checked" in edit.content
     assert b'value="photo"' in edit.content
     assert b'id="id_image"' in edit.content
     assert b'form="delete-track"' in edit.content
+    page = reader_client.get(track.get_absolute_url())
+    assert b"track-backdrop-covers" in page.content
+    assert b"data-cover-mix" in page.content
 
     saved = reader_client.post(
         reverse("tracks:edit", args=[track.slug]),
@@ -158,7 +164,7 @@ def test_an_owner_uploads_a_track_background(reader_client, reader, book):
         {"title": "A pictured list", "description": "", "slugs": book.slug, "backdrop": "photo"},
     )
     assert missing.status_code == 200
-    assert "Choose a picture to upload, or pick a colour." in missing.content.decode()
+    assert "Choose a picture to upload, or pick another background." in missing.content.decode()
 
     buffer = BytesIO()
     Image.new("RGB", (4, 4), (12, 80, 160)).save(buffer, format="PNG")
@@ -304,33 +310,6 @@ def test_settings_asks_for_at_most_eight_subjects(reader_client, reader):
     assert "Choose at most 8." in page.content.decode()
     reader.refresh_from_db()
     assert reader.study_fields == []
-
-
-def test_search_finds_a_title(client, book):
-    _with_cover(book, "https://covers.example/pride.jpg")
-    _with_edition(book, "9780141439518")
-    page = client.get(reverse("discover"), {"q": "pride"})
-    assert page.status_code == 200
-    results = page.content.split(b'id="results"', 1)[1].split(b'id="elsewhere"', 1)[0]
-    assert b"Pride and Prejudice" in results
-    assert b"track-card-pending" not in results
-
-    found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
-    assert found.status_code == 200
-    assert b"Pride and Prejudice" in found.content
-    assert b'aria-label="Book"' in found.content
-    assert b"cover-fallback" in found.content
-    assert b"AUSTEN" not in found.content
-    assert b"Austen" in found.content
-
-    other = client.get(
-        reverse("discover"),
-        {"q": "no-such-title"},
-        HTTP_HX_REQUEST="true",
-    )
-    assert other.status_code == 200
-    assert b"Pride and Prejudice" not in other.content
-    assert b"Nothing matches that." in other.content
 
 
 def test_a_book_swap_does_not_load_every_edition(client, book):
@@ -791,7 +770,7 @@ def test_a_topic_label_scopes_matching_books(client, book):
         HTTP_HX_REQUEST="true",
     ).content.decode()
     assert "Pride and Prejudice" not in other
-    assert "Nothing matches that." in other
+    assert "No tracks match that." in other
 
 
 def test_reflections_are_not_on_the_site(reader_client, book):
@@ -966,52 +945,48 @@ def test_a_profile_reads_like_the_public_page(reader_client, reader, other):
     assert "hasn't written a bio yet" in theirs
 
 
-def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch):
-    book.ol_work = "OL1W"
-    book.other_ol_works = ["OL9W"]
-    book.save(update_fields=["ol_work", "other_ol_works"])
-
+def test_open_library_uses_an_isbn_cover_when_the_work_has_no_cover_id(client, monkeypatch):
     def fake(url, params=None, timeout=20):
         return {
             "docs": [
-                {"key": "/works/OL1W", "title": "Already here", "author_name": ["Ann"]},
-                {"key": "/works/OL9W", "title": "Also here", "author_name": ["Ann"]},
                 {
-                    "key": "/works/OL2W",
-                    "title": "Not here yet",
-                    "author_name": ["Bea"],
-                    "first_publish_year": 1999,
-                    "cover_i": 5,
-                    "edition_count": 2,
-                },
+                    "key": "/works/OL3W",
+                    "title": "Only an ISBN",
+                    "author_name": ["Cara"],
+                    "isbn": ["9780141439518"],
+                }
             ]
         }
 
     monkeypatch.setattr("catalogue.elsewhere.get_json", fake)
-    page = client.get(reverse("catalogue:open_library"), {"q": "pride", "tags": "cycling"})
-    assert b"Not here yet" in page.content
-    assert b"Already here" not in page.content
-    assert b"Also here" not in page.content
-    assert b"tags%3Dcycling" in page.content
-    discover = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
-    assert b"Not on OpenRead yet? Add a book from Open Library" in discover.content
-    assert b"the open catalogue of the world's books." in discover.content
+    page = client.get(reverse("catalogue:open_library"), {"q": "isbn"})
+    assert b"Only an ISBN" in page.content
+    assert b"https://covers.openlibrary.org/b/isbn/9780141439518-M.jpg?default=false" in page.content
+    assert b"cover-fallback" in page.content
 
 
-def test_adding_from_open_library_puts_it_on_the_shelf(reader_client, reader, monkeypatch):
+def test_saving_from_open_library_adds_the_work_without_a_shelf_mark(reader_client, reader, monkeypatch):
     from catalogue.models import Work
 
     monkeypatch.setattr("catalogue.elsewhere.get_json", lambda url, params=None, timeout=20: {"docs": []})
     response = reader_client.post(
         reverse("catalogue:open_library_add"),
         {"ol": "OL2W", "title": "Not here yet", "author": "Bea", "year": "1999", "cover": "5", "q": "pride"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="book-dialog-body",
     )
     work = Work.objects.get(ol_work="OL2W")
     assert work.source == Work.Source.OPENLIBRARY
-    assert work.expressions.get(is_original=True).editions.get().cover_source.endswith("/5-L.jpg")
-    assert Reading.objects.get(user=reader, work=work).status == Reading.Status.WANT
+    edition = work.expressions.get(is_original=True).editions.get()
+    assert edition.cover_source.endswith("/5-L.jpg")
+    assert edition.year == 1999
+    assert not Reading.objects.filter(user=reader, work=work).exists()
     assert b"is on OpenRead now" in response.content
     assert b"Not here yet" in response.content
+    assert b'hx-swap-oob="beforeend:#flash"' in response.content
+    listing = response.content.split(b'id="open-library-results"', 1)[1]
+    assert b"is on OpenRead now" not in listing
+    assert b"Want to read" in response.content
 
 
 def _file(text: str, name: str = "export.csv"):

@@ -167,20 +167,42 @@ const watchCover = (img) => {
   if (img.complete) markCover(img);
 };
 
+const coverImages = (surface) => [...surface.querySelectorAll(".track-card-cover img, .book-track-cover img")];
+
+const useFallback = (surface) => {
+  const fallback = surface.dataset.fallback;
+  if (!fallback || surface.dataset.mix === "1") return;
+  surface.classList.add("track-backdrop", `track-backdrop-${fallback}`);
+};
+
 const paintSurface = async (surface) => {
-  if (surface.dataset.mix === "1" || surface.dataset.mixing === "1" || surface.classList.contains("track-card-pending")) {
+  if (
+    surface.dataset.mix === "1" ||
+    surface.dataset.mixing === "1" ||
+    surface.classList.contains("track-card-pending") ||
+    !surface.hasAttribute("data-cover-mix")
+  ) {
     return;
   }
-  const images = [...surface.querySelectorAll(".track-card-cover img")];
-  if (!images.length) return;
+  const images = coverImages(surface);
+  if (!images.length) {
+    useFallback(surface);
+    return;
+  }
   const ready = images.filter((img) => img.complete && img.naturalWidth > 0);
   const pending = images.some((img) => !img.complete);
-  if (!ready.length) return;
+  if (!ready.length) {
+    if (!pending) useFallback(surface);
+    return;
+  }
   if (pending && ready.length < 3) return;
   surface.dataset.mixing = "1";
   const sampled = await sampleSources(ready);
   surface.dataset.mixing = "0";
-  if (!sampled.length || surface.dataset.mix === "1") return;
+  if (!sampled.length || surface.dataset.mix === "1") {
+    if (!sampled.length) useFallback(surface);
+    return;
+  }
   const colours = spreadColours(sampled);
   while (colours.length < 3) colours.push(colours[colours.length - 1]);
   const donor = sampled.reduce((best, colour) => (chromaOf(colour) > chromaOf(best) ? colour : best), sampled[0]);
@@ -201,7 +223,7 @@ const paintSurface = async (surface) => {
 };
 
 const watchSurface = (surface) => {
-  const images = [...surface.querySelectorAll(".track-card-cover img")];
+  const images = coverImages(surface);
   images.forEach(watchCover);
   if (surface.dataset.watching === "1") {
     paintSurface(surface);
@@ -218,8 +240,16 @@ const watchSurface = (surface) => {
 
 const paintTrackArt = (root) => {
   const scope = root && root.querySelectorAll ? root : document;
-  scope.querySelectorAll(".track-card-art, .track-card-band").forEach(watchSurface);
-  if (scope.classList && (scope.classList.contains("track-card-art") || scope.classList.contains("track-card-band"))) {
+  scope
+    .querySelectorAll(".track-card-art, .track-card-band, .book-track-art, .track-backdrop-swatch[data-cover-mix]")
+    .forEach(watchSurface);
+  if (
+    scope.classList &&
+    (scope.classList.contains("track-card-art") ||
+      scope.classList.contains("track-card-band") ||
+      scope.classList.contains("book-track-art") ||
+      scope.matches(".track-backdrop-swatch[data-cover-mix]"))
+  ) {
     watchSurface(scope);
   }
 };

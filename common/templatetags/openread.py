@@ -2,7 +2,7 @@ from django import forms, template
 from django.contrib.staticfiles.storage import staticfiles_storage
 
 from common.languages import language_name
-from tracks.backdrops import for_track
+from tracks.backdrops import fallback_for, for_track
 
 register = template.Library()
 
@@ -70,13 +70,13 @@ def _stop_cover(stop) -> str:
     return _cover_url(stop.work)
 
 
-def _fan(track, width: int):
+def _fan(track, width: int, fit: int = 88):
     """Covers for a shelf: the same width on every track, overlapping enough to fit."""
     stops = list(track.stops.all())
     shown = stops[:10]
     count = len(shown) or 1
-    overlap = max(0.05, (1 - 88 / (count * width)) / 2)
-    spread = max(0.02, min(overlap - 0.04, (1 - 94 / (count * width)) / 2))
+    overlap = max(0.05, (1 - fit / (count * width)) / 2)
+    spread = max(0.02, min(overlap - 0.04, (1 - (fit + 6) / (count * width)) / 2))
     tilt = min(5, 24 / count)
     middle = (len(shown) - 1) / 2 if shown else 0
     covers = []
@@ -96,16 +96,22 @@ def _fan(track, width: int):
 def track_shelf(track, large=False):
     """The fanned covers. large is the banner at the top of a track's page."""
     width = 12 if large else 24
+    width_sm = 28 if large else 24
     covers, overlap, spread, total = _fan(track, width)
+    _, overlap_sm, spread_sm, _ = _fan(track, width_sm, fit=74 if large else 88)
     return {
         "track": track,
         "covers": covers,
         "overlap": f"{overlap:.3f}",
         "spread": f"{spread:.3f}",
         "cover_width": width,
+        "overlap_sm": f"{overlap_sm:.3f}",
+        "spread_sm": f"{spread_sm:.3f}",
+        "cover_width_sm": width_sm,
         "total": total,
         "more": max(total - 10, 0),
         "backdrop": for_track(track),
+        "fallback": fallback_for(track),
         "large": large,
     }
 
@@ -130,6 +136,7 @@ def track_row(track):
         "movie_count": movie_count,
         "tagline": track.tagline or "",
         "backdrop": for_track(track),
+        "fallback": fallback_for(track),
     }
 
 
@@ -165,6 +172,7 @@ def _track_card_media(track):
         "span": span,
         "tagline": track.tagline or "",
         "backdrop": for_track(track),
+        "fallback": fallback_for(track),
     }
 
 
@@ -178,6 +186,14 @@ def track_card(track, showcase=False, status="", progress=""):
         "progress": progress,
         **_track_card_media(track),
     }
+
+
+@register.simple_tag
+def track_preview_covers(track):
+    """The first few cover URLs, for the background preview on the track form."""
+    if track is None:
+        return []
+    return [url for stop in list(track.stops.all())[:3] if (url := _stop_cover(stop))]
 
 
 @register.filter

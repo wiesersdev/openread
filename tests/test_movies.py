@@ -84,14 +84,6 @@ def test_the_shelf_keeps_books_and_movies_apart(reader_client, book):
     assert 'aria-label="Movie"' in mixed
 
 
-def test_discover_finds_a_stored_movie(client):
-    _movie()
-    page = client.get(reverse("discover"), {"q": "Matrix"}, HTTP_HX_REQUEST="true").content.decode()
-    assert "The Matrix" in page
-    assert 'id="movies"' in page
-    assert 'aria-label="Movie"' in page
-
-
 def test_a_track_can_mix_a_book_and_a_movie(reader_client, reader):
     book = work_create(title="Sophie's World", author_name="Jostein Gaarder", year=1991)
     movie = _movie()
@@ -122,6 +114,7 @@ def test_wikidata_can_offer_a_film_that_is_not_stored(client, monkeypatch):
                 "director": "Denis Villeneuve",
                 "year": 2016,
                 "poster": "",
+                "blurb": "A linguist is recruited to talk with aliens.",
             }
         ]
 
@@ -129,3 +122,43 @@ def test_wikidata_can_offer_a_film_that_is_not_stored(client, monkeypatch):
     page = client.get(reverse("catalogue:films"), {"q": "arrival"}).content.decode()
     assert "Arrival" in page
     assert "Denis Villeneuve" in page
+    assert "A linguist is recruited to talk with aliens." not in page
+    assert "Save for later" not in page
+    assert "cover-fallback" in page
+    assert "Wikidata" in page
+    assert "media-poster" in page
+    preview = client.get(
+        reverse("catalogue:films_preview"),
+        {"q": "arrival", "wikidata": "Q22074142"},
+    ).content.decode()
+    assert "Arrival" in preview
+    assert "A linguist is recruited to talk with aliens." in preview
+    assert "Save for later" in preview
+
+
+def test_saving_from_wikidata_adds_the_film_without_a_shelf_mark(reader_client, reader, monkeypatch):
+    from catalogue.models import Movie
+
+    monkeypatch.setattr("catalogue.views.search_films", lambda term: [])
+    response = reader_client.post(
+        reverse("catalogue:films_add"),
+        {
+            "wikidata": "Q22074142",
+            "title": "Arrival",
+            "director": "Denis Villeneuve",
+            "year": "2016",
+            "poster": "",
+            "overview": "A linguist is recruited to talk with aliens.",
+            "q": "arrival",
+        },
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="book-dialog-body",
+    )
+    movie = Movie.objects.get(wikidata="Q22074142")
+    assert movie.overview == "A linguist is recruited to talk with aliens."
+    assert not Watch.objects.filter(user=reader, movie=movie).exists()
+    assert b"is on OpenRead now" in response.content
+    assert b"want to watch it" in response.content
+    assert b'hx-swap-oob="beforeend:#flash"' in response.content
+    listing = response.content.split(b'id="film-results"', 1)[1]
+    assert b"is on OpenRead now" not in listing

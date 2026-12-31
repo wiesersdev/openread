@@ -1,12 +1,12 @@
 from urllib.parse import urlencode
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from bookshelf.models import OwnedWork, Reading, Watch
-from bookshelf.services import reading_set, watch_set
 from catalogue.elsewhere import adopt, search_elsewhere
 from catalogue.films import adopt_film, search_films
 from catalogue.models import Author, Movie
@@ -171,17 +171,30 @@ def quick(request, slug: str):
     return render(request, "catalogue/quick.html", context)
 
 
-def _elsewhere_context(request, query: str, added=None):
+def _from_dialog(request) -> bool:
+    return request.headers.get("HX-Target") == "book-dialog-body"
+
+
+def _saved_notice(request, added, *, watch: bool = False) -> str:
+    return render_to_string("includes/saved_flash.html", {"added": added, "watch": watch}, request=request)
+
+
+def _elsewhere_context(request, query: str):
     works = search_elsewhere(query)
     params = {"q": query}
     tags = request.GET.get("tags", "").strip() or request.POST.get("tags", "").strip()
     if tags:
         params["tags"] = tags
+    found = [] if works is None else works
+    for work in found:
+        preview = {"q": query, "ol": work["ol"]}
+        if tags:
+            preview["tags"] = tags
+        work["preview"] = f"{reverse('catalogue:open_library_preview')}?{urlencode(preview)}"
     return {
         "query": query,
-        "works": [] if works is None else works,
+        "works": found,
         "unavailable": works is None,
-        "added": added,
         "next": f"{reverse('discover')}?{urlencode(params)}",
     }
 
@@ -189,6 +202,39 @@ def _elsewhere_context(request, query: str, added=None):
 def open_library(request):
     query = request.GET.get("q", "").strip()
     return render(request, "catalogue/open_library.html", _elsewhere_context(request, query))
+
+
+def open_library_preview(request):
+    query = request.GET.get("q", "").strip()
+    ol = request.GET.get("ol", "").strip()
+    works = search_elsewhere(query)
+    work = next((row for row in works or [] if row["ol"] == ol), None)
+    if work is None:
+        raise Http404("No Open Library work with that id.")
+    params = {"q": query}
+    tags = request.GET.get("tags", "").strip()
+    if tags:
+        params["tags"] = tags
+    return render(
+        request,
+        "catalogue/open_library_quick.html",
+        {
+            "query": query,
+            "work": work,
+            "next": f"{reverse('discover')}?{urlencode(params)}",
+        },
+    )
+
+
+def _book_quick_html(request, work) -> str:
+    card_work = get_object_or_404(works_queryset(), pk=work.pk)
+    context = _book_context(request, card_work, track_cards=False)
+    more, similar, category, original = _suggestions(request, card_work, context["book"])
+    context["more_by_author"] = more
+    context["similar"] = similar
+    context["category_label"] = category
+    context["original_title"] = original
+    return render_to_string("catalogue/quick.html", context, request=request)
 
 
 @require_POST
@@ -201,15 +247,22 @@ def open_library_add(request):
     year = int(year_raw) if year_raw.isdigit() and 0 < int(year_raw) < 3000 else None
     cover_raw = request.POST.get("cover", "")
     cover_id = int(cover_raw) if cover_raw.isdigit() else None
+    cover_source = request.POST.get("cover_source", "")[:500]
     try:
-        work = adopt(ol=ol, title=title, author=author, year=year, cover_id=cover_id)
+        work = adopt(ol=ol, title=title, author=author, year=year, cover_id=cover_id, cover_source=cover_source)
     except ValueError as error:
         raise Http404("No Open Library work with that id.") from error
-    reading_set(user=request.user, work=work, status=Reading.Status.WANT)
     original = work.expressions.filter(is_original=True).first()
     added = {"title": original.title if original else title, "url": work.get_absolute_url()}
     query = request.POST.get("q", "").strip()
-    return render(request, "catalogue/open_library.html", _elsewhere_context(request, query, added))
+    listing = render_to_string("catalogue/open_library.html", _elsewhere_context(request, query), request=request)
+    notice = _saved_notice(request, added)
+    if _from_dialog(request):
+        html = _book_quick_html(request, work)
+        html += notice
+        html += f'<div id="open-library-results" hx-swap-oob="innerHTML">{listing}</div>'
+        return HttpResponse(html)
+    return HttpResponse(notice + listing)
 
 
 def _movie_context(request, movie):
@@ -250,17 +303,22 @@ def movie_quick(request, slug: str):
     return render(request, "catalogue/movie_quick.html", _movie_context(request, found))
 
 
-def _film_context(request, query: str, added=None):
+def _film_context(request, query: str):
     films = search_films(query)
     params = {"q": query}
     tags = request.GET.get("tags", "").strip() or request.POST.get("tags", "").strip()
     if tags:
         params["tags"] = tags
+    found = [] if films is None else films
+    for film in found:
+        preview = {"q": query, "wikidata": film["wikidata"]}
+        if tags:
+            preview["tags"] = tags
+        film["preview"] = f"{reverse('catalogue:films_preview')}?{urlencode(preview)}"
     return {
         "query": query,
-        "films": [] if films is None else films,
+        "films": found,
         "unavailable": films is None,
-        "added": added,
         "next": f"{reverse('discover')}?{urlencode(params)}",
     }
 
@@ -268,6 +326,28 @@ def _film_context(request, query: str, added=None):
 def films(request):
     query = request.GET.get("q", "").strip()
     return render(request, "catalogue/films.html", _film_context(request, query))
+
+
+def films_preview(request):
+    query = request.GET.get("q", "").strip()
+    wikidata = request.GET.get("wikidata", "").strip()
+    films = search_films(query)
+    film = next((row for row in films or [] if row["wikidata"] == wikidata), None)
+    if film is None:
+        raise Http404("No Wikidata film with that id.")
+    params = {"q": query}
+    tags = request.GET.get("tags", "").strip()
+    if tags:
+        params["tags"] = tags
+    return render(
+        request,
+        "catalogue/films_quick.html",
+        {
+            "query": query,
+            "film": film,
+            "next": f"{reverse('discover')}?{urlencode(params)}",
+        },
+    )
 
 
 @require_POST
@@ -279,14 +359,28 @@ def films_add(request):
     year_raw = request.POST.get("year", "")
     year = int(year_raw) if year_raw.lstrip("-").isdigit() else None
     poster = request.POST.get("poster", "")[:1000]
+    overview = request.POST.get("overview", "")[:500]
     try:
-        found = adopt_film(wikidata=wikidata, title=title, director=director, year=year, poster=poster)
+        found = adopt_film(
+            wikidata=wikidata,
+            title=title,
+            director=director,
+            year=year,
+            poster=poster,
+            overview=overview,
+        )
     except ValueError as error:
         raise Http404("No Wikidata film with that id.") from error
-    watch_set(user=request.user, movie=found, status=Watch.Status.WANT)
     added = {"title": found.title, "url": found.get_absolute_url()}
     query = request.POST.get("q", "").strip()
-    return render(request, "catalogue/films.html", _film_context(request, query, added))
+    listing = render_to_string("catalogue/films.html", _film_context(request, query), request=request)
+    notice = _saved_notice(request, added, watch=True)
+    if _from_dialog(request):
+        html = render_to_string("catalogue/movie_quick.html", _movie_context(request, found), request=request)
+        html += notice
+        html += f'<div id="film-results" hx-swap-oob="innerHTML">{listing}</div>'
+        return HttpResponse(html)
+    return HttpResponse(notice + listing)
 
 
 def author(request, slug: str):

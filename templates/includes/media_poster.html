@@ -1,0 +1,30 @@
+{% if preview %}
+  <a class="media-poster"
+     href="#book-dialog"
+     hx-get="{{ preview }}"
+     hx-target="#book-dialog-body"
+     hx-swap="innerHTML"
+     hx-sync="this:drop"
+     hx-push-url="false">
+{% elif kind == "movie" %}
+  <a class="media-poster"
+     href="{% url 'catalogue:movie' slug %}"
+     hx-get="{% url 'catalogue:movie_quick' slug %}"
+     hx-target="#book-dialog-body"
+     hx-swap="innerHTML"
+     hx-sync="this:drop"
+     hx-push-url="false">
+{% else %}
+  <a class="media-poster"
+     href="{% url 'catalogue:book' slug %}"
+     hx-get="{% url 'catalogue:quick' slug %}"
+     hx-target="#book-dialog-body"
+     hx-swap="innerHTML"
+     hx-sync="this:drop"
+     hx-push-url="false">
+{% endif %}
+  {% include "includes/media_result_cover.html" with src=cover title=title author=author kind=kind %}
+  <span class="media-poster-title">{{ title }}</span>
+  {% if author %}<span class="media-poster-meta">{{ author }}</span>{% endif %}
+  {% if source %}<span class="media-poster-source">{{ source }}</span>{% endif %}
+</a>

@@ -10,7 +10,13 @@
         {% for choice in field %}
           <label class="track-backdrop-choice">
             {{ choice.tag }}
-            <span class="track-backdrop-swatch track-backdrop-{{ choice.data.value }}{% if choice.data.value == "photo" and track.image %} has-picture{% endif %}"{% if choice.data.value == "photo" %} id="track-photo-swatch"{% endif %}{% if choice.data.value == "photo" and track.image %} style="background-image: url('{{ track.image.url }}')"{% endif %}>
+            <span class="track-backdrop-swatch{% if choice.data.value == 'covers' %} track-backdrop-covers{% else %} track-backdrop-{{ choice.data.value }}{% endif %}{% if choice.data.value == "photo" and track.image %} has-picture{% endif %}"{% if choice.data.value == "covers" %} data-cover-mix{% elif choice.data.value == "photo" %} id="track-photo-swatch"{% endif %}{% if choice.data.value == "photo" and track.image %} style="background-image: url('{{ track.image.url }}')"{% endif %}>
+              {% if choice.data.value == "covers" %}
+                {% track_preview_covers track as preview_covers %}
+                {% for cover in preview_covers %}
+                  <span class="track-card-cover"><img src="{{ cover }}" alt=""></span>
+                {% endfor %}
+              {% endif %}
               <span class="track-backdrop-mark" aria-hidden="true">✓</span>
               {% if choice.data.value == "photo" %}<span class="track-backdrop-upload">Upload</span>{% endif %}
             </span>
