@@ -102,7 +102,7 @@ class Movie(TimeStampedModel):
     director = models.CharField(max_length=300, blank=True)
     year = models.IntegerField(null=True, blank=True)
     overview = models.TextField(blank=True)
-    poster = models.ImageField(upload_to="movie_posters/", blank=True)
+    poster = models.ImageField(upload_to="movie_posters/", max_length=255, blank=True)
     poster_source = models.TextField(blank=True)
     wikidata = models.CharField(max_length=20, unique=True, null=True, blank=True)
 
@@ -170,7 +170,7 @@ class Edition(TimeStampedModel):
     ol_edition = models.CharField(max_length=20, unique=True, null=True, blank=True)
     publisher = models.CharField(max_length=300, blank=True)
     year = models.IntegerField(null=True, blank=True)
-    cover = models.ImageField(upload_to="book_covers/", blank=True)
+    cover = models.ImageField(upload_to="book_covers/", max_length=255, blank=True)
     cover_source = models.TextField(blank=True)
 
     class Meta:

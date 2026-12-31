@@ -1,5 +1,9 @@
+import pytest
+from django.core.files.base import ContentFile
+
 from catalogue.clients.wikidata import cover_of, cover_url
 from catalogue.management.commands.fetch_covers import _choose, _cover_id, _follow
+from catalogue.models import Edition, Expression, Work
 
 
 def image(name: str, of: str) -> dict:
@@ -88,3 +92,15 @@ def test_open_library_work_redirects_are_followed(monkeypatch):
     monkeypatch.setattr("catalogue.management.commands.fetch_covers.get_json", fake_get)
     assert _follow("/works/OL1W.json")["title"] == "Kafka on the Shore"
     assert _cover_id("OL1W") == 4982600
+
+
+@pytest.mark.django_db
+def test_a_long_book_slug_still_fits_in_the_cover_name():
+    slug = "1001-muffins-biscuits-doughnuts-pancakes-waffles-popovers-fritters-scones-and-other-quick-breads"
+    work = Work.objects.create(slug=slug)
+    expression = Expression.objects.create(work=work, language="en", title=slug, is_original=True)
+    edition = Edition.objects.create(expression=expression)
+    edition.cover.save(f"{slug}.jpg", ContentFile(b"cover"), save=True)
+    edition.refresh_from_db()
+    assert edition.cover.name == f"book_covers/{slug}.jpg"
+    assert len(edition.cover.name) > 100

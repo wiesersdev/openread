@@ -22,7 +22,7 @@ class Track(TimeStampedModel):
     tagline = models.CharField(max_length=200, blank=True)
     description = models.TextField(blank=True)
     tags = ArrayField(models.CharField(max_length=100), default=list, blank=True)
-    image = models.ImageField(upload_to="track_covers/", blank=True)
+    image = models.ImageField(upload_to="track_covers/", max_length=255, blank=True)
     backdrop = models.CharField(max_length=20, blank=True, default="")
     source_label = models.CharField(max_length=200, blank=True)
     source_url = models.URLField(blank=True)

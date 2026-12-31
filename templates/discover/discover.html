@@ -12,35 +12,26 @@
           {% if query %}<h2 class="h5" id="matching-tracks-heading">Tracks</h2>{% endif %}
           {% include "discover/track_page.html" %}
         </section>
-        <div id="elsewhere"{% if query %} class="discover-media-grid mt-5"{% endif %}>
+        <div id="elsewhere"{% if query %} class="discover-media mt-5"{% endif %}>
           {% if query %}
-            <section id="books" aria-labelledby="matching-books-heading">
-              <h2 class="h5" id="matching-books-heading">Books</h2>
+            <section id="media" aria-label="Books and movies">
+              {% if query %}<h2 class="h5" id="matching-tracks-heading">Books & Movies</h2>{% endif %}
               <div class="media-poster-grid">
                 {% for card in books %}
                   {% include "includes/media_poster.html" with slug=card.slug cover=card.cover title=card.title author=card.authors kind="book" %}
+                {% endfor %}
+                {% for card in movies %}
+                  {% include "includes/media_poster.html" with slug=card.slug cover=card.cover title=card.title author=card.authors kind="movie" %}
                 {% endfor %}
                 {% if query|length >= 3 and not nav_tags %}
                   <div id="open-library-results" class="media-poster-more" hx-get="{% url 'catalogue:open_library' %}?q={{ query|urlencode }}" hx-trigger="load" hx-target="this" hx-swap="innerHTML">
                     <p class="media-poster-status"><span class="spinner-border spinner-sm me-2" aria-hidden="true"></span>Searching Open Library</p>
                   </div>
-                {% elif not books %}
-                  <p class="media-poster-status fg-2">No books match that.</p>
-                {% endif %}
-              </div>
-            </section>
-            <section id="movies" aria-labelledby="matching-movies-heading">
-              <h2 class="h5" id="matching-movies-heading">Movies</h2>
-              <div class="media-poster-grid">
-                {% for card in movies %}
-                  {% include "includes/media_poster.html" with slug=card.slug cover=card.cover title=card.title author=card.authors kind="movie" %}
-                {% endfor %}
-                {% if query|length >= 3 and not nav_tags %}
                   <div id="film-results" class="media-poster-more" hx-get="{% url 'catalogue:films' %}?q={{ query|urlencode }}" hx-trigger="load" hx-target="this" hx-swap="innerHTML">
                     <p class="media-poster-status"><span class="spinner-border spinner-sm me-2" aria-hidden="true"></span>Searching Wikidata</p>
                   </div>
-                {% elif not movies %}
-                  <p class="media-poster-status fg-2">No movies match that.</p>
+                {% elif not books and not movies %}
+                  <p class="media-poster-status fg-2">No books or movies match that.</p>
                 {% endif %}
               </div>
             </section>
