@@ -133,15 +133,11 @@ def _suggestions(request, work, card):
     seen = {work.id}
     found = []
     for person in work.authors.all():
-        for item in author_books(author=person, languages=languages)[:16]:
+        for item in author_books(author=person, languages=languages):
             if item.id in seen:
                 continue
             seen.add(item.id)
             found.append(item)
-            if len(found) == 12:
-                break
-        if len(found) == 12:
-            break
     more = present_works(works=found, languages=languages)
     category = work.categories[0] if work.categories else ""
     similar = []

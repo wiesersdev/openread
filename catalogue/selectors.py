@@ -392,7 +392,7 @@ def books_for_discover(*, category: str = "", limit: int = 24, offset: int = 0, 
 
 def author_books(*, author: Author, languages: list[str] | None = None):
     found = for_languages(works_for_cards(languages).filter(authors=author), languages)
-    return with_editions(with_covers(found)).order_by("year", "slug")
+    return found.order_by("year", "slug")
 
 
 def edition_by_isbn(isbn: str) -> Edition | None:
