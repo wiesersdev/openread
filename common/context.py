@@ -19,6 +19,10 @@ def navigation(request):
         "unread_messages": unread,
         "pending_suggestions": pending,
         "nav_query": request.GET.get("q", "").strip(),
+        "nav_tracks": scope.get("nav_tracks", []),
+        "nav_books": scope.get("nav_books", []),
+        "nav_movies": scope.get("nav_movies", []),
+        "nav_selected_topics": scope.get("nav_selected_topics", scope.get("nav_tag_list", [])),
         "on_discover": path == "/discover/" or path == "/discover",
         "on_shelf": path.startswith("/bookshelf"),
         "azure_media_origin": azure_media_origin(),
@@ -61,24 +65,56 @@ def _scope_from_request(request):
         "nav_scope": ", ".join(selected),
         "nav_tag_list": [],
         "nav_topics": [],
+        "nav_selected_topics": [],
+        "nav_tracks": [],
+        "nav_books": [],
+        "nav_movies": [],
     }
 
 
 def search_scope(request):
-    """Selected topic pills, and the topics still available to add."""
-    from tracks.selectors import public_tag_counts
+    """Selected topic pills, matching topics, and catalogue suggestions for the query."""
+    from catalogue.selectors import present_movie, present_works, search_movies, search_works
+    from common.languages import reading_languages
+    from tracks.selectors import matching_tracks, public_tag_counts
 
     selected = selected_tags(request)
+    query = request.GET.get("q", "").strip()
     picked = []
     for tag in selected:
         rest = [item for item in selected if item != tag]
-        picked.append({"name": tag, "tags": ",".join(rest)})
+        picked.append({"name": tag, "tags": ",".join(rest), "selected": True})
     topics = []
+    needle = query.casefold()
     for name, count in public_tag_counts(selected):
-        topics.append({"name": name, "count": count, "tags": ",".join([*selected, name])})
+        if needle and needle not in name.casefold():
+            continue
+        topics.append({"name": name, "count": count, "tags": ",".join([*selected, name]), "selected": False})
+    tracks = []
+    books = []
+    movies = []
+    if query:
+        found_tracks = matching_tracks(tags=selected, words=query.split())
+        tracks = list(found_tracks[:5])
+        languages = reading_languages(request)
+        found_books = search_works(query=query, limit=12, languages=languages, covers=True, cards=True)
+        found_movies = search_movies(query=query, limit=12)
+        if selected:
+            on_tracks = matching_tracks(tags=selected, words=[])
+            work_ids = set(on_tracks.values_list("stops__work_id", flat=True))
+            movie_ids = set(on_tracks.values_list("stops__movie_id", flat=True))
+            found_books = [work for work in found_books if work.id in work_ids]
+            found_movies = [movie for movie in found_movies if movie.id in movie_ids]
+        books = present_works(works=found_books[:5], languages=languages)
+        movies = [present_movie(movie) for movie in found_movies[:5]]
     return {
         "nav_tags": ",".join(selected),
         "nav_scope": ", ".join(selected),
         "nav_tag_list": picked,
         "nav_topics": topics,
+        "nav_selected_topics": picked,
+        "nav_tracks": tracks,
+        "nav_books": books,
+        "nav_movies": movies,
+        "nav_query": query,
     }

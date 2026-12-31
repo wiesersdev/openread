@@ -16,6 +16,7 @@ urlpatterns = [
     path("", pages.home, name="home"),
     path("health/", pages.health, name="health"),
     path("discover/", pages.discover, name="discover"),
+    path("discover/suggest/", pages.suggest, name="discover_suggest"),
     path("terms/", pages.terms, name="terms"),
     path("privacy/", pages.privacy, name="privacy"),
     path("", include("accounts.urls")),

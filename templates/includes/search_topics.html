@@ -1,9 +1,26 @@
 <div class="site-search-menu" id="search-topics"{% if oob_search %} hx-swap-oob="outerHTML"{% endif %} hidden>
-  <p class="site-search-menu-label">Topics</p>
-  {% if nav_topics %}
+  {% if nav_query %}
+    <a class="site-search-hit site-search-all" href="{% url 'discover' %}?q={{ nav_query|urlencode }}{% if nav_tags %}&amp;tags={{ nav_tags|urlencode }}{% endif %}">
+      Search for “{{ nav_query }}”
+    </a>
+  {% endif %}
+
+  {% if nav_selected_topics or nav_topics %}
+    <p class="site-search-menu-label">Topics</p>
     <div class="site-search-menu-list">
+      {% for topic in nav_selected_topics %}
+        <a class="site-search-topic site-search-hit is-selected" tabindex="-1"
+           href="{% url 'discover' %}{% if topic.tags %}?tags={{ topic.tags|urlencode }}{% endif %}{% if nav_query %}{% if topic.tags %}&amp;{% else %}?{% endif %}q={{ nav_query|urlencode }}{% endif %}"
+           {% if on_discover %}
+             hx-get="{% url 'discover' %}{% if topic.tags %}?tags={{ topic.tags|urlencode }}{% endif %}"
+             hx-target="#discover-body" hx-swap="outerHTML" hx-push-url="true" hx-include="#q"
+           {% endif %}>
+          <span>{{ topic.name }}</span>
+          <span class="site-search-topic-count">Selected</span>
+        </a>
+      {% endfor %}
       {% for topic in nav_topics %}
-        <a class="site-search-topic" tabindex="-1"
+        <a class="site-search-topic site-search-hit" tabindex="-1"
            href="{% url 'discover' %}?tags={{ topic.tags|urlencode }}{% if nav_query %}&amp;q={{ nav_query|urlencode }}{% endif %}"
            {% if on_discover %}
              hx-get="{% url 'discover' %}?tags={{ topic.tags|urlencode }}"
@@ -14,7 +31,48 @@
         </a>
       {% endfor %}
     </div>
-  {% else %}
+  {% elif not nav_query %}
+    <p class="site-search-menu-label">Topics</p>
     <p class="site-search-menu-empty">No more topics for this search.</p>
+  {% endif %}
+
+  {% if nav_tracks %}
+    <p class="site-search-menu-label">Tracks</p>
+    <div class="site-search-menu-list">
+      {% for track in nav_tracks %}
+        <a class="site-search-hit" href="{{ track.get_absolute_url }}">
+          <span>{{ track.title }}</span>
+          <span class="site-search-topic-count">Track</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if nav_books %}
+    <p class="site-search-menu-label">Books</p>
+    <div class="site-search-menu-list">
+      {% for book in nav_books %}
+        <a class="site-search-hit" href="{{ book.work.get_absolute_url }}">
+          <span>{{ book.title }}</span>
+          <span class="site-search-topic-count">{{ book.authors }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if nav_movies %}
+    <p class="site-search-menu-label">Movies</p>
+    <div class="site-search-menu-list">
+      {% for movie in nav_movies %}
+        <a class="site-search-hit" href="{{ movie.movie.get_absolute_url }}">
+          <span>{{ movie.title }}</span>
+          <span class="site-search-topic-count">{{ movie.authors }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if nav_query and not nav_topics and not nav_tracks and not nav_books and not nav_movies and not nav_selected_topics %}
+    <p class="site-search-menu-empty">No suggestions for that.</p>
   {% endif %}
 </div>
