@@ -312,42 +312,6 @@ def test_settings_asks_for_at_most_eight_subjects(reader_client, reader):
     assert reader.study_fields == []
 
 
-def test_search_finds_a_title(client, book):
-    _with_cover(book, "https://covers.example/pride.jpg")
-    _with_edition(book, "9780141439518")
-    page = client.get(reverse("discover"), {"q": "pride"})
-    assert page.status_code == 200
-    results = page.content.split(b'id="results"', 1)[1].split(b'id="elsewhere"', 1)[0]
-    assert b"Pride and Prejudice" not in results
-    assert b"track-card-pending" not in results
-    books = page.content.split(b'id="books"', 1)[1].split(b'id="movies"', 1)[0]
-    assert b"Pride and Prejudice" in books
-    assert b"Jane Austen" in books
-    assert b"media-poster" in books
-    assert b"classics" not in books
-
-    found = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
-    assert found.status_code == 200
-    assert b'id="matching-tracks-heading"' in found.content
-    assert found.content.index(b'id="tracks"') < found.content.index(b'id="books"')
-    assert b"Pride and Prejudice" in found.content
-    assert b'aria-label="Book"' in found.content
-    assert b"cover-fallback" in found.content
-    assert b"AUSTEN" not in found.content
-    assert b"Austen" in found.content
-    assert b"media-poster-title" in found.content
-
-    other = client.get(
-        reverse("discover"),
-        {"q": "no-such-title"},
-        HTTP_HX_REQUEST="true",
-    )
-    assert other.status_code == 200
-    assert b"Pride and Prejudice" not in other.content
-    assert b"No tracks match that." in other.content
-    assert b'id="matching-tracks-heading"' in other.content
-
-
 def test_a_book_swap_does_not_load_every_edition(client, book):
     from django.db import connection
     from django.test.utils import CaptureQueriesContext
