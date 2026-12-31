@@ -93,7 +93,6 @@ def _matching_books(request):
         query=query,
         limit=BOOK_MATCHES,
         languages=languages,
-        covers=True,
         cards=True,
     )
     tags = selected_tags(request)

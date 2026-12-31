@@ -97,7 +97,7 @@ def search_scope(request):
         found_tracks = matching_tracks(tags=selected, words=query.split())
         tracks = list(found_tracks[:5])
         languages = reading_languages(request)
-        found_books = search_works(query=query, limit=12, languages=languages, covers=True, cards=True)
+        found_books = search_works(query=query, limit=12, languages=languages, cards=True)
         found_movies = search_movies(query=query, limit=12)
         if selected:
             on_tracks = matching_tracks(tags=selected, words=[])
