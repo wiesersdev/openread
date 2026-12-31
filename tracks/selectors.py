@@ -1,10 +1,12 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import connection
-from django.db.models import Count, Exists, Func, OuterRef, Prefetch, Q, TextField, Value
+from django.db.models import Avg, Count, Exists, Func, OuterRef, Prefetch, Q, TextField, Value
 
 from catalogue.models import Author, Edition, Expression, Work
 from catalogue.selectors import search_tsquery, works_for_cards
-from tracks.models import Track, TrackFollow, TrackPost, TrackSkip, TrackStop
+from tracks.models import Track, TrackFollow, TrackPost, TrackRating, TrackSkip, TrackStop
 
 
 def public_tracks():
@@ -134,6 +136,82 @@ def follow_for(*, user, track: Track) -> TrackFollow | None:
     if not user.is_authenticated:
         return None
     return TrackFollow.objects.filter(user=user, track=track).first()
+
+
+def rating_for(*, user, track: Track) -> TrackRating | None:
+    if not user.is_authenticated:
+        return None
+    return TrackRating.objects.filter(user=user, track=track).first()
+
+
+def rating_label(value) -> str:
+    """A score as 4.0, 4.5, or 4.25."""
+    if value is None:
+        return ""
+    number = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    text = f"{number:.2f}".rstrip("0")
+    return f"{text}0" if text.endswith(".") else text
+
+
+def rating_stars(score) -> list[dict]:
+    """Fill for each of five stars, plus the quarter scores that belong to it."""
+    value = Decimal(str(score or 0))
+    stars = []
+    for index in range(1, 6):
+        filled = max(Decimal("0"), min(Decimal("1"), value - (index - 1)))
+        stars.append(
+            {
+                "fill": int((filled * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)),
+                "quarters": [f"{(Decimal(index - 1) + Decimal('0.25') * quarter):.2f}" for quarter in range(1, 5)],
+            }
+        )
+    return stars
+
+
+def rating_summaries(tracks) -> dict[int, tuple[float, int]]:
+    """Average score and how many readers rated each track."""
+    track_ids = [track.id for track in tracks]
+    if not track_ids:
+        return {}
+    rows = (
+        TrackRating.objects.filter(track_id__in=track_ids)
+        .values("track_id")
+        .annotate(average=Avg("score"), total=Count("id"))
+    )
+    return {row["track_id"]: (float(row["average"]), int(row["total"])) for row in rows}
+
+
+def mark_track_cards(*, user, tracks):
+    """Attach rating, follow state, and progress so a card can show them."""
+    tracks = list(tracks)
+    ratings = rating_summaries(tracks)
+    follows = {}
+    progress = {}
+    if getattr(user, "is_authenticated", False):
+        track_ids = [track.id for track in tracks]
+        follows = {follow.track_id: follow for follow in TrackFollow.objects.filter(user=user, track_id__in=track_ids)}
+        progress = progress_summary(user=user, tracks=tracks)
+    for track in tracks:
+        average, count = ratings.get(track.id, (None, 0))
+        track.rating_average = average
+        track.rating_count = count
+        track.rating_label = rating_label(average)
+        follow = follows.get(track.id)
+        done, total, _nxt = progress.get(track.id, (0, 0, None))
+        track.card_done = done
+        track.card_total = total
+        track.card_show_progress = False
+        track.card_status = ""
+        if follow is not None:
+            finished = follow.state == TrackFollow.State.COMPLETED
+            track.card_status = "Finished" if finished else follow.get_state_display()
+            track.card_show_progress = follow.state != TrackFollow.State.SAVED
+            if finished and total:
+                track.card_done = total
+        elif getattr(user, "is_authenticated", False) and track.owner_id == user.id:
+            track.card_status = "Made by you"
+            track.card_show_progress = bool(total)
+    return tracks
 
 
 def skipped_keys(*, user, track: Track) -> set[tuple[str, int]]:

@@ -1,9 +1,11 @@
+from decimal import Decimal
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from tracks.community import note_create, suggestion_decide
-from tracks.models import TrackFollow, TrackPost
+from tracks.models import TrackFollow, TrackPost, TrackRating
 from tracks.services import follow_set, track_create
 
 pytestmark = pytest.mark.django_db
@@ -173,3 +175,71 @@ def test_a_long_note_page_shows_replies(reader_client, reader, other, book):
     page = reader_client.get(reverse("tracks:note", args=[track.slug, note.id])).content.decode()
     assert "The ending still earns it." in page
     assert "Reply" in page
+
+
+def test_a_reader_can_rate_a_track_and_change_the_score(reader_client, reader, other, book):
+    track = _public_track(book)
+    refused = reader_client.post(reverse("tracks:rate", args=[track.slug]), {"score": "9"})
+    assert refused.status_code == 422
+    partial = reader_client.post(reverse("tracks:rate", args=[track.slug]), {"score": "3.1"})
+    assert partial.status_code == 422
+    assert TrackRating.objects.count() == 0
+
+    saved = reader_client.post(reverse("tracks:rate", args=[track.slug]), {"score": "4"})
+    assert saved.status_code == 302
+    assert TrackRating.objects.get(user=reader, track=track).score == Decimal("4")
+
+    reader_client.post(reverse("tracks:rate", args=[track.slug]), {"score": "3.75"})
+    assert TrackRating.objects.get(user=reader, track=track).score == Decimal("3.75")
+
+    other_client = reader_client
+    other_client.force_login(other)
+    other_client.post(reverse("tracks:rate", args=[track.slug]), {"score": "3.25"})
+    page = other_client.get(reverse("tracks:detail", args=[track.slug])).content.decode()
+    assert "3.5 · 2 ratings" in page
+    assert "Your rating · 3.25" in page
+    assert 'value="3.75"' in page
+    assert 'value="0.25"' in page
+
+
+def test_signed_out_readers_see_the_community_rating(client, reader, book):
+    track = _public_track(book)
+    TrackRating.objects.create(user=reader, track=track, score=Decimal("4.25"))
+    page = client.get(reverse("tracks:detail", args=[track.slug])).content.decode()
+    assert "4.25 · 1 rating" in page
+    assert "rating-stars" in page
+    assert "Sign in" in page
+    assert reverse("tracks:rate", args=[track.slug]) not in page
+
+    listing = client.get(reverse("discover")).content.decode()
+    assert "★ 4.25" in listing
+
+
+def test_a_community_track_shows_its_rating(client, reader, book):
+    track = track_create(owner=reader, title="Ada list", description="A pair.", works=[book])
+    TrackRating.objects.create(user=reader, track=track, score=Decimal("4.5"))
+    page = client.get(reverse("tracks:detail", args=[track.slug])).content.decode()
+    assert "Ada list" in page
+    assert "4.5 · 1 rating" in page
+
+
+def test_discover_shows_progress_on_a_followed_track(reader_client, reader, book, another_book):
+    track = track_create(owner=None, title="The Tour", description="A race.", works=[book, another_book])
+    follow_set(user=reader, track=track, state=TrackFollow.State.FOLLOWING)
+    reader_client.post(reverse("bookshelf:status", args=[book.slug]), {"status": "finished"})
+    page = reader_client.get(reverse("discover")).content.decode()
+    assert "Following" in page
+    assert "1 of 2" in page
+    assert "track-card-meter" in page
+
+    follow_set(user=reader, track=track, state=TrackFollow.State.COMPLETED)
+    finished = reader_client.get(reverse("discover")).content.decode()
+    assert "Finished" in finished
+
+
+def test_rating_requires_sign_in(client, book):
+    track = _public_track(book)
+    response = client.post(reverse("tracks:rate", args=[track.slug]), {"score": "5"})
+    assert response.status_code == 302
+    assert reverse("account_login") in response["Location"]
+    assert TrackRating.objects.count() == 0

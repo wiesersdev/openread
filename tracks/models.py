@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
@@ -5,6 +7,8 @@ from django.db import models
 from django.urls import reverse
 
 from common.models import TimeStampedModel
+
+RATING_SCORES = tuple(Decimal("0.25") * step for step in range(1, 21))
 
 
 class Track(TimeStampedModel):
@@ -200,6 +204,26 @@ class TrackSkip(models.Model):
             models.CheckConstraint(
                 condition=models.Q(reason="") | models.Q(reason__in=["know-it", "no-copy", "not-useful"]),
                 name="track_skip_reason_known",
+            ),
+        ]
+
+
+class TrackRating(TimeStampedModel):
+    """One reader's score for a track, from a quarter star to 5, in quarter steps."""
+
+    SCORES = RATING_SCORES
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="track_ratings")
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="ratings")
+    score = models.DecimalField(max_digits=3, decimal_places=2)
+
+    class Meta:
+        db_table = "track_ratings"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "track"], name="track_rating_once"),
+            models.CheckConstraint(
+                condition=models.Q(score__in=RATING_SCORES),
+                name="track_rating_score_known",
             ),
         ]
 

@@ -20,12 +20,16 @@ from tracks.selectors import (
     ordered_stops,
     posts_for,
     progress_for,
+    rating_for,
+    rating_label,
+    rating_stars,
+    rating_summaries,
     skipped_keys,
     stop_token,
     thread_for,
     track_with_stops,
 )
-from tracks.services import follow_set, skip_set, track_create, track_delete, track_update
+from tracks.services import follow_set, rating_set, skip_set, track_create, track_delete, track_update
 
 
 def _year_label(card) -> str:
@@ -112,6 +116,8 @@ def _detail_context(request, track: Track, **forms) -> dict:
     movie_count = sum(1 for stop in stops if stop["kind"] == "movie")
     reading = list(follows_in(track=track, states=[TrackFollow.State.FOLLOWING, TrackFollow.State.PAUSED]))
     finished = list(follows_in(track=track, states=[TrackFollow.State.COMPLETED]))
+    average, rating_count = rating_summaries([track]).get(track.id, (None, 0))
+    mine = rating_for(user=request.user, track=track)
     return {
         "track": track,
         "stops": stops,
@@ -132,6 +138,12 @@ def _detail_context(request, track: Track, **forms) -> dict:
         "note_form": forms.get("note_form") or NoteForm(stops=ordered),
         "reply_form": forms.get("reply_form") or ReplyForm(),
         "reply_to": forms.get("reply_to"),
+        "rating_average": rating_label(average),
+        "rating_count": rating_count,
+        "rating_stars": rating_stars(average),
+        "user_rating": f"{mine.score:.2f}" if mine is not None else "",
+        "user_rating_label": rating_label(mine.score) if mine is not None else "",
+        "user_stars": rating_stars(mine.score if mine is not None else 0),
     }
 
 
@@ -151,6 +163,17 @@ def follow(request, slug: str):
     if not form.is_valid():
         return HttpResponse("Choose what to do with this track.", status=422)
     follow_set(user=request.user, track=track, state=form.cleaned_data["state"])
+    return redirect(track)
+
+
+@login_required
+@require_POST
+def rate(request, slug: str):
+    track = _visible_track(request, slug)
+    try:
+        rating_set(user=request.user, track=track, score=request.POST.get("score", ""))
+    except ValidationError as exc:
+        return HttpResponse(exc.messages[0], status=422)
     return redirect(track)
 
 

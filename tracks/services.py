@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -5,7 +7,7 @@ from django.utils import timezone
 from bookshelf.models import Reading, Watch
 from catalogue.models import Movie, Work
 from common.slugs import unique_slug
-from tracks.models import Track, TrackFollow, TrackSkip, TrackStop
+from tracks.models import Track, TrackFollow, TrackRating, TrackSkip, TrackStop
 from tracks.selectors import ordered_stops
 
 StopItem = Work | Movie
@@ -196,6 +198,26 @@ def advance_track(*, user, track: Track) -> None:
         Reading.objects.create(user=user, work_id=nxt.work_id, status=Reading.Status.WANT)
     if nxt.movie_id and not Watch.objects.filter(user=user, movie_id=nxt.movie_id).exists():
         Watch.objects.create(user=user, movie_id=nxt.movie_id, status=Watch.Status.WANT)
+
+
+def rating_score(raw) -> Decimal:
+    try:
+        score = Decimal(str(raw))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValidationError("Choose a rating from a quarter star to 5.") from exc
+    if score not in TrackRating.SCORES:
+        raise ValidationError("Choose a rating from a quarter star to 5.")
+    return score
+
+
+def rating_set(*, user, track: Track, score) -> TrackRating:
+    score = rating_score(score)
+    rating, _created = TrackRating.objects.update_or_create(
+        user=user,
+        track=track,
+        defaults={"score": score},
+    )
+    return rating
 
 
 def advance_tracks_containing(*, user, work: Work | None = None, movie: Movie | None = None) -> None:

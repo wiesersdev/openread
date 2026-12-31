@@ -179,11 +179,21 @@ def _track_card_media(track):
 @register.inclusion_tag("includes/track_card.html")
 def track_card(track, showcase=False, status="", progress=""):
     """A poster card: three covers, then title, tagline, and media on the card."""
+    done = getattr(track, "card_done", 0)
+    total = getattr(track, "card_total", 0)
+    show_progress = getattr(track, "card_show_progress", False)
+    if not progress and show_progress and total:
+        progress = f"{done} of {total}"
     return {
         "track": track,
         "showcase": showcase,
-        "status": status,
+        "status": status or getattr(track, "card_status", ""),
         "progress": progress,
+        "show_progress": show_progress and bool(total),
+        "done": done,
+        "total": total,
+        "rating_label": getattr(track, "rating_label", ""),
+        "rating_count": getattr(track, "rating_count", 0),
         **_track_card_media(track),
     }
 

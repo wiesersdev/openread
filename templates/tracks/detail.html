@@ -19,6 +19,12 @@
         </span>
       </p>
       <h1 class="track-page-title mb-3">{{ track.title }}</h1>
+      {% if rating_count %}
+        <p class="track-rating-summary mb-3">
+          {% include "includes/rating_stars.html" with stars=rating_stars %}
+          <span>{{ rating_average }} · {{ rating_count }} rating{{ rating_count|pluralize }}</span>
+        </p>
+      {% endif %}
       <div class="track-page-lead mx-auto">
         {% if track.tagline %}<p class="track-page-tagline mb-3">{{ track.tagline }}</p>{% endif %}
         {% if track.description %}<p class="track-page-kicker mb-3">{{ track.description }}</p>{% endif %}
@@ -107,6 +113,32 @@
           </p>
         {% endif %}
       </div>
+      <div class="track-rate mt-4">
+        {% if request.user.is_authenticated %}
+          <form class="track-stars" method="post" action="{% url 'tracks:rate' track.slug %}" data-rating="{{ user_rating|default:'0' }}">
+            {% csrf_token %}
+            <input type="hidden" name="score" value="{{ user_rating }}" disabled>
+            {% for star in user_stars %}
+              <span class="track-star">
+                <span class="track-star-face" aria-hidden="true">
+                  <span class="track-star-glyph">
+                    <span class="track-star-empty">★</span>
+                    <span class="track-star-fill" style="width: {{ star.fill }}%">★</span>
+                  </span>
+                </span>
+                <span class="track-star-hits">
+                  {% for score in star.quarters %}
+                    <button type="submit" name="score" value="{{ score }}" aria-label="Rate {{ score }} out of 5"{% if user_rating == score %} aria-pressed="true"{% endif %}></button>
+                  {% endfor %}
+                </span>
+              </span>
+            {% endfor %}
+          </form>
+          <p class="track-page-kicker mb-0">{% if user_rating %}Your rating · {{ user_rating_label }}{% else %}Rate this track{% endif %}</p>
+        {% else %}
+          <p class="track-page-kicker mb-0"><a href="{% url 'account_login' %}?next={{ request.path|urlencode }}">Sign in</a> to rate this track.</p>
+        {% endif %}
+      </div>
       {% if request.user.is_authenticated and track.owner_id == request.user.id %}
         <p class="mt-3 mb-0"><a class="track-page-kicker" href="{% url 'tracks:edit' track.slug %}">Edit track</a></p>
       {% endif %}
@@ -163,4 +195,6 @@
 {% block extra_body %}
   <script src="{% static 'js/track-rail.js' %}"></script>
   <script src="{% static 'js/track-community.js' %}"></script>
+  <script src="{% static 'js/track-rating.js' %}"></script>
+
 {% endblock %}
