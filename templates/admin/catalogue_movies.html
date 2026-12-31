@@ -1,0 +1,66 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static "css/admin_dashboard.css" %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:catalogue-overview' %}">Catalogue</a>
+    &rsaquo; {{ title }}
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="openread-admin">
+  <div class="module">
+    <h2>{{ title }}</h2>
+    <p class="openread-admin-lead">{{ page.paginator.count }} movie{{ page.paginator.count|pluralize }}.</p>
+    <form class="openread-admin-search" method="get">
+      {% if issue %}<input type="hidden" name="issue" value="{{ issue }}">{% endif %}
+      <label class="visually-hidden" for="q">Search movies</label>
+      <input id="q" type="search" name="q" value="{{ query }}" placeholder="Title, director, slug or id">
+      <button type="submit" class="button">Search</button>
+    </form>
+    <p class="openread-admin-filters">
+      <a href="{% url 'admin:catalogue-movies' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not issue %} class="is-current"{% endif %}>All movies</a>
+      {% for key, label in issues.items %}
+        <a href="{% url 'admin:catalogue-movies' %}?issue={{ key }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if issue == key %} class="is-current"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </p>
+    <table class="openread-issue-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Director</th>
+          <th>Year</th>
+          <th>Missing</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              <a href="{{ row.movie.get_absolute_url }}">{{ row.movie.title }}</a>
+              <div class="quiet">{{ row.movie.slug }}</div>
+            </td>
+            <td>{{ row.movie.director|default:"—" }}</td>
+            <td>{{ row.movie.year|default:"—" }}</td>
+            <td>
+              {% for flag in row.flags %}<span class="openread-flag">{{ flag }}</span>{% empty %}—{% endfor %}
+            </td>
+            <td><a href="{% url 'admin:catalogue_movie_change' row.movie.pk %}">Edit</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">No movies in this list.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "admin/includes/catalogue_pager.html" %}
+  </div>
+</div>
+{% endblock %}

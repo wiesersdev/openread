@@ -1,0 +1,76 @@
+{% load static %}
+<div class="openread-admin">
+  <div class="module">
+    <h2>Catalogue overview</h2>
+    <p class="openread-admin-lead">Counts for the media catalogue, and the titles that still need work.</p>
+    <div class="openread-stats">
+      <a class="openread-stat" href="{% url 'admin:catalogue-books' %}">
+        <strong>{{ catalogue.books }}</strong>
+        <span>Books</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:catalogue-movies' %}">
+        <strong>{{ catalogue.movies }}</strong>
+        <span>Movies</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:catalogue_author_changelist' %}">
+        <strong>{{ catalogue.authors }}</strong>
+        <span>Authors</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:catalogue-books' %}">
+        <strong>{{ catalogue.books_with_cover }}</strong>
+        <span>Books with a cover</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:catalogue-movies' %}">
+        <strong>{{ catalogue.movies_with_poster }}</strong>
+        <span>Movies with a poster</span>
+      </a>
+      <a class="openread-stat{% if catalogue.pending_suggestions %} is-alert{% endif %}" href="{% url 'admin:suggestion-review' %}">
+        <strong>{{ catalogue.pending_suggestions }}</strong>
+        <span>Suggestions waiting</span>
+      </a>
+    </div>
+    <p class="openread-admin-links">
+      <a href="{% url 'admin:catalogue-overview' %}">Open the full overview</a>
+      ·
+      <a href="{% url 'admin:catalogue-books' %}">Browse books</a>
+      ·
+      <a href="{% url 'admin:catalogue-movies' %}">Browse movies</a>
+      ·
+      <a href="{% url 'admin:suggestion-review' %}">Review suggestions</a>
+    </p>
+  </div>
+
+  <div class="module">
+    <h2>Books that need work</h2>
+    <table class="openread-issue-table">
+      <thead>
+        <tr><th>Issue</th><th>Books</th></tr>
+      </thead>
+      <tbody>
+        {% for issue in catalogue.book_issues %}
+          <tr>
+            <td><a href="{% url 'admin:catalogue-books' %}?issue={{ issue.key }}">{{ issue.label }}</a></td>
+            <td>{{ issue.count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module">
+    <h2>Movies that need work</h2>
+    <table class="openread-issue-table">
+      <thead>
+        <tr><th>Issue</th><th>Movies</th></tr>
+      </thead>
+      <tbody>
+        {% for issue in catalogue.movie_issues %}
+          <tr>
+            <td><a href="{% url 'admin:catalogue-movies' %}?issue={{ issue.key }}">{{ issue.label }}</a></td>
+            <td>{{ issue.count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
