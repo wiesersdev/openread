@@ -208,20 +208,25 @@ def _with_edition(work, isbn):
     )
 
 
-def test_a_book_needs_an_edition(client):
+def test_search_includes_books_without_a_cover_or_edition(client):
     from catalogue.services import work_create
 
     cover_only = work_create(title="Persuasion", author_name="Jane Austen", year=1817)
     _with_cover(cover_only)
+    work_create(title="Northanger Abbey", author_name="Jane Austen", year=1817)
     published = work_create(title="Emma", author_name="Jane Austen", year=1815)
     _with_cover(published)
     _with_edition(published, "9780141439587")
 
     page = client.get(reverse("discover"), {"q": "Austen"}, HTTP_HX_REQUEST="true").content.decode()
     assert "Emma" in page
-    assert "Persuasion" not in page
+    assert "Persuasion" in page
+    assert "Northanger Abbey" in page
     assert 'hx-sync="this:drop"' in page
     assert 'hx-push-url="false"' in page
+
+    menu = client.get(reverse("discover_suggest"), {"q": "Northanger"}, HTTP_HX_REQUEST="true").content.decode()
+    assert "Northanger Abbey" in menu
 
 
 def test_books_follow_the_reading_language(client, reader):
@@ -238,7 +243,7 @@ def test_books_follow_the_reading_language(client, reader):
     english = client.get(reverse("discover"), {"q": "Austen"}, HTTP_HX_REQUEST="true")
     page = english.content.decode()
     assert "Pride and Prejudice" in page
-    assert "Sense and Sensibility" not in page
+    assert "Sense and Sensibility" in page
     assert "Aşk mı ve gurur mu" not in page
 
     reader.reading_languages = ["tr"]
