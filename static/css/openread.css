@@ -1639,6 +1639,8 @@ body:has(> .site-top) #flash {
   height: 100%;
   font-size: 1.7rem;
   line-height: 1;
+  transform-origin: center;
+  transition: transform 140ms ease;
 }
 
 .rating-star {
@@ -1647,7 +1649,7 @@ body:has(> .site-top) #flash {
 
 .rating-star-empty,
 .track-star-empty {
-  color: var(--bs-fg-3);
+  color: color-mix(in srgb, var(--bs-fg-body) 22%, transparent);
 }
 
 .rating-star-fill,
@@ -1665,18 +1667,26 @@ body:has(> .site-top) #flash {
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
+  padding-block: 0.65rem;
 }
 
 .track-stars {
   display: flex;
   justify-content: center;
   gap: 0.12rem;
+  overflow: visible;
 }
 
 .track-star {
   position: relative;
   width: 2.15rem;
   height: 2.15rem;
+}
+
+.track-star:hover .track-star-face,
+.track-star:focus-within .track-star-face,
+.track-star.is-hot .track-star-face {
+  transform: scale(1.45);
 }
 
 .track-star-hits {
@@ -1693,8 +1703,26 @@ body:has(> .site-top) #flash {
   cursor: pointer;
 }
 
-.track-stars.is-preview .track-star-fill {
+.track-stars.is-preview .track-star-fill,
+.log-stars.is-preview .track-star-fill {
   transition: width 80ms linear;
+}
+
+@media (hover: none) {
+  .track-star {
+    width: 2.55rem;
+    height: 2.55rem;
+  }
+
+  .track-star-face {
+    font-size: 2.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-star-face {
+    transition: none;
+  }
 }
 
 .track-community {
@@ -2396,5 +2424,153 @@ body:has(> .site-top) #flash {
     --cover-spread: var(--cover-spread-sm);
     min-height: 16.5rem;
     padding: 3.5rem 0.75rem 8px;
+  }
+}
+
+.title-log {
+  max-width: 28rem;
+  margin-inline: auto;
+  text-align: left;
+}
+
+.title-log-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.title-log-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.title-log-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.title-log-flag,
+.title-log-choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.title-log-choices {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.log-stars {
+  display: inline-flex;
+  gap: 0.12rem;
+  overflow: visible;
+}
+
+.title-log-field:has(.log-stars) {
+  padding-bottom: 0.55rem;
+}
+
+.title-log-kept {
+  margin-top: 1.25rem;
+}
+
+.title-log-kept dl {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0 0;
+}
+
+.title-log-kept dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title-log-kept dt {
+  color: var(--bs-fg-3);
+  font-weight: 500;
+}
+
+.title-log-kept dd {
+  margin: 0;
+}
+
+.tracking-page {
+  max-width: 44rem;
+}
+
+.tracking-templates {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tracking-template {
+  display: grid;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.9rem;
+  background: none;
+  text-align: left;
+}
+
+.tracking-template.is-on {
+  border-color: var(--bs-fg-body);
+}
+
+.tracking-template-name {
+  font-weight: 650;
+}
+
+.tracking-template-blurb {
+  color: var(--bs-fg-3);
+  font-size: 0.9rem;
+}
+
+.tracking-fields {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tracking-field {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.tracking-field-actions,
+.tracking-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.tracking-rename .form-control {
+  width: 9rem;
+}
+
+.tracking-add-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .tracking-templates {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .tracking-add-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }

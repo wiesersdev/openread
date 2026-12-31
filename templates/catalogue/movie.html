@@ -1,6 +1,9 @@
 {% extends "base.html" %}
-{% load openread %}
+{% load static openread %}
 {% block title %}{{ movie.title }} · OpenRead{% endblock %}
+{% block extra_body %}
+  <script src="{% static 'js/title-log.js' %}"></script>
+{% endblock %}
 {% block content %}
   <div class="container py-5 book-page">
     <header class="text-center">
@@ -33,6 +36,8 @@
         {% endwith %}
       {% endif %}
     </header>
+
+    {% include "includes/title_log.html" %}
 
     {% if tracks %}
       <section class="book-about mt-5" id="tracks">
