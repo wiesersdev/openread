@@ -509,6 +509,29 @@ def test_theme_switcher_offers_light_dark_and_system(client):
     assert 'id="theme-switcher"' in login
 
 
+def test_search_suggestions_include_tracks_books_and_movies(client, book):
+    from catalogue.services import movie_create
+
+    _with_cover(book)
+    _with_edition(book, "9780141439518")
+    track = track_create(owner=None, title="Pride and the novel", description="Austen.", works=[book])
+    track.tags = ["novels"]
+    track.save(update_fields=["tags"])
+    movie_create(title="Pride and Prejudice", director="Joe Wright", year=2005)
+
+    page = client.get(reverse("discover")).content.decode()
+    assert 'class="site-search-clear"' in page
+    menu = client.get(reverse("discover_suggest"), {"q": "pride"}, HTTP_HX_REQUEST="true").content.decode()
+    assert "Pride and the novel" in menu
+    assert "Pride and Prejudice" in menu
+    assert "Joe Wright" in menu
+    assert "Search for" in menu
+
+    scoped = client.get(reverse("discover_suggest"), {"q": "nov", "tags": "novels"}).content.decode()
+    assert "Selected" in scoped
+    assert "novels" in scoped
+
+
 def test_topics_live_in_the_search_menu(client):
     for index in range(16):
         track = track_create(owner=None, title=f"Topic track {index}", description="A subject.", works=[])

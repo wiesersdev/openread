@@ -115,6 +115,17 @@ def _matching_movies(request):
     return [present_movie(movie) for movie in found]
 
 
+def suggest(request):
+    """Search-bar suggestions: topics, tracks, books and movies."""
+    from common.context import search_scope
+
+    context = search_scope(request)
+    current = request.headers.get("HX-Current-URL", "")
+    context["on_discover"] = "/discover" in current or request.GET.get("from") == "discover"
+    context["oob_search"] = False
+    return render(request, "includes/search_topics.html", context)
+
+
 def discover(request):
     query = request.GET.get("q", "").strip()
     try:

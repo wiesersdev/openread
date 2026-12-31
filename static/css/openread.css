@@ -1983,6 +1983,10 @@ body:has(> .site-top) #flash {
   box-shadow: none;
 }
 
+.site-search.has-query .form-control {
+  padding-right: 5.6rem;
+}
+
 .site-search .form-control::placeholder {
   color: rgb(255 255 255 / 0.55);
 }
@@ -2028,8 +2032,51 @@ body:has(> .site-top) #flash {
   pointer-events: none;
 }
 
-.site-search.is-filled .site-search-key {
+.site-search-clear {
+  position: absolute;
+  z-index: 2;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.site-search-clear[hidden] {
   display: none;
+}
+
+.site-search.has-query .site-search-key {
+  right: 2.35rem;
+}
+
+.site-search-topic.is-selected,
+.site-search-hit.is-active {
+  background: var(--bs-bg-2);
+}
+
+.site-search-all {
+  display: block;
+  margin: 0.15rem 0.2rem 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.5rem;
+  color: var(--bs-fg-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-search-all:hover,
+.site-search-all.is-active {
+  background: var(--bs-bg-2);
+  color: var(--bs-fg-body);
 }
 
 .site-search-menu {
@@ -2057,7 +2104,8 @@ body:has(> .site-top) #flash {
   text-transform: uppercase;
 }
 
-.site-search-topic {
+.site-search-topic,
+.site-search-hit {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2069,7 +2117,9 @@ body:has(> .site-top) #flash {
 }
 
 .site-search-topic:hover,
-.site-search-topic:focus {
+.site-search-topic:focus,
+.site-search-hit:hover,
+.site-search-hit:focus {
   background: var(--bs-bg-2);
   color: var(--bs-fg-body);
 }
@@ -2193,6 +2243,14 @@ body:has(> .site-top) #flash {
 
   .site-search .form-control {
     padding-right: 4.15rem;
+  }
+
+  .site-search.has-query .form-control {
+    padding-right: 5.6rem;
+  }
+
+  .site-search-menu {
+    max-height: min(22rem, calc(100vh - 8.5rem));
   }
 
   .page-discover {
