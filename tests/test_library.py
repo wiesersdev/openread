@@ -649,6 +649,29 @@ def test_the_quick_look_suggests_other_books(client):
     assert "Popular in Classics" in page
     assert "Great Expectations" in page
 
+
+def test_more_by_and_the_author_page_include_books_without_a_cover_or_edition(client):
+    from catalogue.models import Author
+    from catalogue.services import work_create
+
+    pride = work_create(title="Pride and Prejudice", author_name="Jane Austen", year=1813)
+    _with_cover(pride)
+    _with_edition(pride, "9780141439518")
+    persuasion = work_create(title="Persuasion", author_name="Jane Austen", year=1817)
+    _with_cover(persuasion)
+    work_create(title="Northanger Abbey", author_name="Jane Austen", year=1817)
+
+    page = client.get(reverse("catalogue:quick", args=[pride.slug])).content.decode()
+    assert "More by Jane Austen" in page
+    assert "Persuasion" in page
+    assert "Northanger Abbey" in page
+
+    author = Author.objects.get(name="Jane Austen")
+    listing = client.get(reverse("catalogue:author", args=[author.slug])).content.decode()
+    assert "Pride and Prejudice" in listing
+    assert "Persuasion" in listing
+    assert "Northanger Abbey" in listing
+
     tracks = client.get(reverse("discover")).content.decode()
     assert "A subject, a book, a movie or an author" in tracks
     assert "site-search-key" in tracks
