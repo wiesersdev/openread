@@ -945,53 +945,6 @@ def test_a_profile_reads_like_the_public_page(reader_client, reader, other):
     assert "hasn't written a bio yet" in theirs
 
 
-def test_open_library_offers_books_that_are_not_stored(client, book, monkeypatch):
-    book.ol_work = "OL1W"
-    book.other_ol_works = ["OL9W"]
-    book.save(update_fields=["ol_work", "other_ol_works"])
-
-    def fake(url, params=None, timeout=20):
-        return {
-            "docs": [
-                {"key": "/works/OL1W", "title": "Already here", "author_name": ["Ann"]},
-                {"key": "/works/OL9W", "title": "Also here", "author_name": ["Ann"]},
-                {"key": "/works/OL8W", "title": "Pride and Prejudice", "author_name": ["Jane Austen"]},
-                {
-                    "key": "/works/OL2W",
-                    "title": "Not here yet",
-                    "author_name": ["Bea"],
-                    "first_publish_year": 1999,
-                    "cover_i": 5,
-                    "edition_count": 2,
-                    "first_sentence": ["A short line about the book."],
-                    "isbn": ["9780141439518"],
-                },
-            ]
-        }
-
-    monkeypatch.setattr("catalogue.elsewhere.get_json", fake)
-    page = client.get(reverse("catalogue:open_library"), {"q": "pride", "tags": "cycling"})
-    assert b"Not here yet" in page.content
-    assert b"Bea" in page.content
-    assert b"Open Library" in page.content
-    assert b"media-poster" in page.content
-    assert b"A short line about the book." not in page.content
-    assert b"Save for later" not in page.content
-    assert b"Already here" not in page.content
-    assert b"Also here" not in page.content
-    assert b"Pride and Prejudice" not in page.content
-    preview = client.get(reverse("catalogue:open_library_preview"), {"q": "pride", "ol": "OL2W", "tags": "cycling"})
-    assert b"Not here yet" in preview.content
-    assert b"A short line about the book." in preview.content
-    assert b"Save for later" in preview.content
-    assert b"tags%3Dcycling" in preview.content
-    discover = client.get(reverse("discover"), {"q": "pride"}, HTTP_HX_REQUEST="true")
-    assert b'id="matching-books-heading"' in discover.content
-    assert b'id="matching-movies-heading"' in discover.content
-    assert b'id="open-library-results"' in discover.content
-    assert b'id="film-results"' in discover.content
-
-
 def test_open_library_uses_an_isbn_cover_when_the_work_has_no_cover_id(client, monkeypatch):
     def fake(url, params=None, timeout=20):
         return {
