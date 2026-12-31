@@ -1,0 +1,22 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static "css/admin_dashboard.css" %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; Catalogue overview
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% include "admin/includes/catalogue_dashboard.html" with catalogue=stats %}
+  <div class="module openread-admin">
+    <h2>Also in the catalogue</h2>
+    <p>{{ stats.tracks }} public tracks.</p>
+  </div>
+{% endblock %}

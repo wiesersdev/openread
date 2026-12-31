@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static "css/admin_dashboard.css" %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; Readers
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% include "admin/includes/readers_dashboard.html" with readers=stats %}
+  <div class="module openread-admin">
+    <h2>More reader stats</h2>
+    <table class="openread-issue-table">
+      <tbody>
+        <tr><td>Joined in the last 30 days</td><td>{{ stats.joined_30d }}</td></tr>
+        <tr><td>Signed in during the last 7 days</td><td>{{ stats.signed_in_7d }}</td></tr>
+        <tr><td>Still setting up</td><td>{{ stats.setting_up }}</td></tr>
+        <tr><td>Inactive accounts</td><td>{{ stats.inactive }}</td></tr>
+        <tr><td>Admins</td><td>{{ stats.admins }}</td></tr>
+        <tr><td>Wrote a reflection</td><td>{{ stats.with_reflections }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="module openread-admin">
+    <h2>Newest readers</h2>
+    {% include "admin/includes/readers_table.html" %}
+  </div>
+{% endblock %}

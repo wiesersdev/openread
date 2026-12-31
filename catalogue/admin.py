@@ -1,6 +1,9 @@
 from django.contrib import admin
 
+from catalogue.admin_views import install
 from catalogue.models import Author, AuthorName, Edition, Expression, Movie, Work, WorkAuthor
+
+install()
 
 
 class AuthorNameInline(admin.TabularInline):

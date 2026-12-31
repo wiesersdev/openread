@@ -1,0 +1,48 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static "css/admin_dashboard.css" %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:readers-overview' %}">Readers</a>
+    &rsaquo; {{ title }}
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="openread-admin">
+  <div class="module">
+    <h2>{{ title }}</h2>
+    <p class="openread-admin-lead">{{ page.paginator.count }} reader{{ page.paginator.count|pluralize }}.</p>
+    <form class="openread-admin-search" method="get">
+      {% if chosen %}<input type="hidden" name="filter" value="{{ chosen }}">{% endif %}
+      <label class="visually-hidden" for="q">Search readers</label>
+      <input id="q" type="search" name="q" value="{{ query }}" placeholder="Name, email or handle">
+      <button type="submit" class="button">Search</button>
+    </form>
+    <p class="openread-admin-filters">
+      <a href="{% url 'admin:readers-list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not chosen %} class="is-current"{% endif %}>All readers</a>
+      {% for key, label in filters.items %}
+        <a href="{% url 'admin:readers-list' %}?filter={{ key }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if chosen == key %} class="is-current"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </p>
+    {% include "admin/includes/readers_table.html" %}
+    {% if page.has_other_pages %}
+      <p class="paginator openread-pager">
+        {% if page.has_previous %}
+          <a href="?{% if chosen %}filter={{ chosen }}&amp;{% endif %}{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+          <a href="?{% if chosen %}filter={{ chosen }}&amp;{% endif %}{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>
+        {% endif %}
+      </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

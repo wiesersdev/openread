@@ -1,0 +1,56 @@
+<div class="openread-admin">
+  <div class="module">
+    <h2>Readers</h2>
+    <p class="openread-admin-lead">Who has an account, who is signing in, and who is using the shelf and tracks.</p>
+    <div class="openread-stats">
+      <a class="openread-stat" href="{% url 'admin:readers-list' %}">
+        <strong>{{ readers.readers }}</strong>
+        <span>Readers</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:readers-list' %}?filter=new">
+        <strong>{{ readers.joined_7d }}</strong>
+        <span>Joined this week</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:readers-list' %}?filter=recent">
+        <strong>{{ readers.signed_in_30d }}</strong>
+        <span>Signed in this month</span>
+      </a>
+      <a class="openread-stat{% if readers.never_signed_in %} is-alert{% endif %}" href="{% url 'admin:readers-list' %}?filter=never">
+        <strong>{{ readers.never_signed_in }}</strong>
+        <span>Never signed in</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:readers-list' %}">
+        <strong>{{ readers.with_shelf }}</strong>
+        <span>With a shelf</span>
+      </a>
+      <a class="openread-stat" href="{% url 'admin:readers-list' %}">
+        <strong>{{ readers.with_tracks }}</strong>
+        <span>Using tracks</span>
+      </a>
+    </div>
+    <p class="openread-admin-links">
+      <a href="{% url 'admin:readers-overview' %}">Open the reader overview</a>
+      ·
+      <a href="{% url 'admin:readers-list' %}">Browse readers</a>
+      ·
+      <a href="{% url 'admin:accounts_user_changelist' %}">Edit accounts</a>
+    </p>
+  </div>
+
+  <div class="module">
+    <h2>Reader lists</h2>
+    <table class="openread-issue-table">
+      <thead>
+        <tr><th>List</th><th>Readers</th></tr>
+      </thead>
+      <tbody>
+        {% for item in readers.filters %}
+          <tr>
+            <td><a href="{% url 'admin:readers-list' %}?filter={{ item.key }}">{{ item.label }}</a></td>
+            <td>{{ item.count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,6 +1,9 @@
 from django.contrib import admin
 
+from accounts.admin_views import install
 from accounts.models import User
+
+install()
 
 
 @admin.register(User)

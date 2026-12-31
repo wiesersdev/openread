@@ -1,0 +1,33 @@
+<table class="openread-issue-table openread-readers-table">
+  <thead>
+    <tr>
+      <th>Reader</th>
+      <th>Joined</th>
+      <th>Last sign-in</th>
+      <th>Shelf</th>
+      <th>Tracks</th>
+      <th>Notes</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>
+          <a href="{{ row.user.get_absolute_url }}">{{ row.user.name }}</a>
+          <div class="quiet">{{ row.user.email }} · {{ row.user.handle }}</div>
+        </td>
+        <td>{{ row.user.created_at|date:"j M Y" }}</td>
+        <td>{% if row.user.last_login %}{{ row.user.last_login|date:"j M Y" }}{% else %}—{% endif %}</td>
+        <td>{{ row.user.reading_count }} book{{ row.user.reading_count|pluralize }}{% if row.user.watch_count %}, {{ row.user.watch_count }} movie{{ row.user.watch_count|pluralize }}{% endif %}</td>
+        <td>{{ row.user.follow_count }} followed{% if row.user.track_count %}, {{ row.user.track_count }} made{% endif %}</td>
+        <td>
+          {% for flag in row.flags %}<span class="openread-flag">{{ flag }}</span>{% empty %}—{% endfor %}
+        </td>
+        <td><a href="{% url 'admin:accounts_user_change' row.user.pk %}">Edit</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">No readers in this list.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
