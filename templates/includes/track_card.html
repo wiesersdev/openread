@@ -26,7 +26,15 @@
       {% endif %}
       <span>{% if progress %}{{ progress }}{% else %}{{ count }}{% endif %}{% if span %} · {{ span }}{% endif %}</span>
     </span>
+    {% if show_progress %}
+      <span class="track-card-meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ done }}" aria-label="{{ done }} of {{ total }} finished">
+        <span style="width: {% widthratio done total 100 %}%;"></span>
+      </span>
+    {% endif %}
   </span>
   <span class="track-card-title">{{ track.title }}</span>
-  <span class="track-card-meta">{{ tagline }}</span>
+  <span class="track-card-meta">
+    {% if rating_count %}<span class="track-card-rating">★ {{ rating_label }}</span>{% endif %}
+    {% if tagline %}<span class="track-card-tagline">{{ tagline }}</span>{% endif %}
+  </span>
 </a>

@@ -14,7 +14,7 @@ from catalogue.selectors import present_movie, present_work, works_for_cards
 from common.http import login_required, partial_htmx
 from common.languages import reading_languages
 from tracks.models import Track, TrackFollow
-from tracks.selectors import progress_summary, tracks_for_cards
+from tracks.selectors import mark_track_cards, progress_summary, tracks_for_cards
 
 SHELVES = (
     ("reading", "In progress"),
@@ -137,11 +137,13 @@ def index(request):
         own = list(Track.objects.filter(owner=request.user).order_by("-updated_at"))
         followed_ids = {follow.track_id for follow in follows}
         kept = [follow.track for follow in follows] + [row for row in own if row.id not in followed_ids]
-        summary = progress_summary(user=request.user, tracks=kept)
         prepared = {
-            track.id: track for track in tracks_for_cards(Track.objects.filter(id__in=[track.id for track in kept]))
+            track.id: track
+            for track in mark_track_cards(
+                user=request.user,
+                tracks=tracks_for_cards(Track.objects.filter(id__in=[track.id for track in kept])),
+            )
         }
-        labels = dict(TrackFollow.State.choices)
         order = [
             TrackFollow.State.FOLLOWING,
             TrackFollow.State.PAUSED,
@@ -153,17 +155,13 @@ def index(request):
             track = prepared.get(follow.track_id)
             if track is None or follow.state not in grouped:
                 continue
-            done, total, _nxt = summary.get(follow.track_id, (0, 0, None))
-            grouped[follow.state].append(
-                {"track": track, "status": labels[follow.state], "progress": f"{done} of {total}"}
-            )
+            grouped[follow.state].append({"track": track})
         shelf_tracks = [row for state in order for row in grouped[state]]
         for row in own:
             track = prepared.get(row.id)
             if track is None or row.id in followed_ids:
                 continue
-            done, total, _nxt = summary.get(row.id, (0, 0, None))
-            shelf_tracks.append({"track": track, "status": "Made by you", "progress": f"{done} of {total}"})
+            shelf_tracks.append({"track": track})
 
     template = "bookshelf/index.html"
     if partial_htmx(request) and request.headers.get("HX-Target") == "bookshelf-body":

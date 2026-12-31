@@ -61,7 +61,7 @@
         {% if shelf_tracks %}
           <div class="track-grid">
             {% for row in shelf_tracks %}
-              {% track_card row.track status=row.status progress=row.progress %}
+              {% track_card row.track %}
             {% endfor %}
           </div>
         {% endif %}

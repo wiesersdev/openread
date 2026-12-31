@@ -1,0 +1,8 @@
+<span class="rating-stars" aria-hidden="true">
+  {% for star in stars %}
+    <span class="rating-star">
+      <span class="rating-star-empty">★</span>
+      <span class="rating-star-fill" style="width: {{ star.fill }}%">★</span>
+    </span>
+  {% endfor %}
+</span>

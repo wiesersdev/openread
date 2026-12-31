@@ -17,7 +17,7 @@ from catalogue.selectors import (
 from common.context import search_scope, selected_tags
 from common.http import partial_htmx
 from common.languages import reading_languages
-from tracks.selectors import matching_tracks, public_tracks, tracks_for_cards
+from tracks.selectors import mark_track_cards, matching_tracks, public_tracks, tracks_for_cards
 
 FEATURED_TRACKS = ("french-revolution", "tour-de-france", "modern-art")
 TRACK_PAGE = 25
@@ -48,6 +48,7 @@ def home(request):
     featured = [by_slug[slug] for slug in FEATURED_TRACKS if slug in by_slug]
     if not featured:
         featured = list(tracks_for_cards(catalogue)[:3])
+    featured = mark_track_cards(user=request.user, tracks=featured)
     tags = []
     seen = set()
     track_count = 0
@@ -80,7 +81,8 @@ def _track_page(request, page: int):
     found = _tracks_matching(request)
     start = (page - 1) * TRACK_PAGE
     rows = list(tracks_for_cards(found)[start : start + TRACK_PAGE + 1])
-    return rows[:TRACK_PAGE], len(rows) > TRACK_PAGE
+    page_rows = mark_track_cards(user=request.user, tracks=rows[:TRACK_PAGE])
+    return page_rows, len(rows) > TRACK_PAGE
 
 
 def _matching_books(request):
