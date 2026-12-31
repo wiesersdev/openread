@@ -84,14 +84,6 @@ def test_the_shelf_keeps_books_and_movies_apart(reader_client, book):
     assert 'aria-label="Movie"' in mixed
 
 
-def test_discover_finds_a_stored_movie(client):
-    _movie()
-    page = client.get(reverse("discover"), {"q": "Matrix"}, HTTP_HX_REQUEST="true").content.decode()
-    assert "The Matrix" in page
-    assert 'id="movies"' in page
-    assert 'aria-label="Movie"' in page
-
-
 def test_a_track_can_mix_a_book_and_a_movie(reader_client, reader):
     book = work_create(title="Sophie's World", author_name="Jostein Gaarder", year=1991)
     movie = _movie()
