@@ -1,24 +1,37 @@
-const form = document.getElementById("note-form");
-if (form) {
-  const action = form.querySelector("[name=action]");
-  const target = form.querySelector("[data-suggest-target]");
-  const item = form.querySelector("[data-suggest-item]");
-  const token = form.querySelector("[name=item]");
-  const chosen = document.getElementById("note-chosen");
+(() => {
+  function form() {
+    return document.getElementById("note-form");
+  }
 
   function sync() {
+    const host = form();
+    if (!host) return;
+    const action = host.querySelector("[name=action]");
+    const target = host.querySelector("[data-suggest-target]");
+    const item = host.querySelector("[data-suggest-item]");
     const value = action && action.value;
     if (target) target.hidden = value !== "replace" && value !== "remove";
     if (item) item.hidden = value !== "add" && value !== "replace";
   }
 
-  action && action.addEventListener("change", sync);
-  sync();
+  document.addEventListener("change", (event) => {
+    const host = form();
+    if (!host || !host.contains(event.target)) return;
+    if (event.target && event.target.name === "action") sync();
+  });
 
   document.addEventListener("click", (event) => {
     const button = event.target.closest(".pick-proposal");
-    if (!button || !token) return;
+    const host = form();
+    if (!button || !host) return;
+    const token = host.querySelector("[name=item]");
+    const chosen = document.getElementById("note-chosen");
+    if (!token) return;
     token.value = button.dataset.token;
     if (chosen) chosen.textContent = button.dataset.title;
   });
-}
+
+  document.body.addEventListener("htmx:afterSwap", sync);
+  document.body.addEventListener("htmx:oobAfterSwap", sync);
+  sync();
+})();

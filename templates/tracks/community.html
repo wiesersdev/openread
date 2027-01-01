@@ -1,4 +1,4 @@
-<section class="track-community mx-auto mt-5" id="notes">
+<section class="track-community mx-auto mt-5" id="notes"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   <div class="track-activity">
     {% if activity %}
       <div class="avatar-stack">
@@ -27,7 +27,7 @@
   <h2 class="h4 mt-5 mb-3">Notes</h2>
 
   {% if request.user.is_authenticated %}
-    <form class="track-compose mb-4" method="post" action="{% url 'tracks:note_save' track.slug %}" id="note-form">
+    <form class="track-compose mb-4" method="post" action="{% url 'tracks:note_save' track.slug %}" id="note-form" hx-post="{% url 'tracks:note_save' track.slug %}" hx-target="#notes" hx-swap="outerHTML">
       {% csrf_token %}
       <div class="mb-3 form-field">
         <label class="visually-hidden" for="{{ note_form.body.id_for_label }}">Note</label>
@@ -99,17 +99,17 @@
           {% endif %}
           <div class="d-flex flex-wrap gap-2 mt-2">
             {% if can_moderate and post.is_suggestion and post.status == "open" %}
-              <form method="post" action="{% url 'tracks:suggestion_accept' track.slug post.id %}">
+              <form method="post" action="{% url 'tracks:suggestion_accept' track.slug post.id %}" hx-post="{% url 'tracks:suggestion_accept' track.slug post.id %}" hx-target="#notes" hx-swap="outerHTML">
                 {% csrf_token %}
                 <button class="btn-solid theme-primary btn-sm" type="submit">Accept</button>
               </form>
-              <form method="post" action="{% url 'tracks:suggestion_decline' track.slug post.id %}">
+              <form method="post" action="{% url 'tracks:suggestion_decline' track.slug post.id %}" hx-post="{% url 'tracks:suggestion_decline' track.slug post.id %}" hx-target="#notes" hx-swap="outerHTML">
                 {% csrf_token %}
                 <button class="btn-outline theme-secondary btn-sm" type="submit">Decline</button>
               </form>
             {% endif %}
             {% if request.user.id == post.user_id or can_moderate %}
-              <form method="post" action="{% url 'tracks:post_delete' track.slug post.id %}" onsubmit="return confirm('Delete this note?');">
+              <form method="post" action="{% url 'tracks:post_delete' track.slug post.id %}" hx-post="{% url 'tracks:post_delete' track.slug post.id %}" hx-target="#notes" hx-swap="outerHTML" onsubmit="return confirm('Delete this note?');">
                 {% csrf_token %}
                 <button class="btn-text theme-danger" type="submit">Delete</button>
               </form>

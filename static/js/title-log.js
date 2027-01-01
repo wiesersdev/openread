@@ -1,4 +1,6 @@
-document.querySelectorAll(".log-stars").forEach((picker) => {
+const bindLogStars = (picker) => {
+  if (!picker || picker.dataset.ready) return;
+  picker.dataset.ready = "1";
   const input = picker.querySelector('input[type="hidden"]');
   const stars = [...picker.querySelectorAll(".track-star")];
   const saved = () => Number(picker.dataset.rating || 0);
@@ -47,4 +49,12 @@ document.querySelectorAll(".log-stars").forEach((picker) => {
     picker.dataset.rating = input.value;
     paint(score);
   });
-});
+};
+
+const scanLogStars = (root) => {
+  (root || document).querySelectorAll(".log-stars").forEach(bindLogStars);
+};
+
+scanLogStars();
+document.body.addEventListener("htmx:afterSwap", () => scanLogStars(document));
+document.body.addEventListener("htmx:oobAfterSwap", () => scanLogStars(document));

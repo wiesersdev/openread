@@ -5,7 +5,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
 from accounts.models import User
-from common.http import login_required
+from common.http import htmx_response, login_required
 from messaging.forms import MessageForm
 from messaging.services import OPENREAD, inbox_for, mark_read, message_send, thread_for
 
@@ -33,17 +33,16 @@ def thread(request, handle: str):
                 messages.success(request, "Message sent.")
                 form = MessageForm()
     mark_read(user=request.user, other=other)
-    return render(
-        request,
-        "messaging/thread.html",
-        {
-            "conversation": thread_for(user=request.user, other=other),
-            "other": other,
-            "handle": handle,
-            "form": form,
-            "from_openread": other is None,
-        },
-    )
+    context = {
+        "conversation": thread_for(user=request.user, other=other),
+        "other": other,
+        "handle": handle,
+        "form": form,
+        "from_openread": other is None,
+    }
+    if request.method == "POST" and request.htmx:
+        return htmx_response(request, "messaging/thread_body.html", context)
+    return render(request, "messaging/thread.html", context)
 
 
 def _other(request, handle: str) -> User | None:

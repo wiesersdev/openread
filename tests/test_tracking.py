@@ -205,3 +205,82 @@ def test_saving_a_log_requires_sign_in(client, book):
     response = client.post(reverse("bookshelf:book_log", args=[book.slug]), {})
     assert response.status_code == 302
     assert reverse("account_login") in response["Location"]
+
+
+def test_want_to_read_htmx_reveals_the_log(reader_client, book):
+    page = reader_client.get(reverse("catalogue:book", args=[book.slug])).content.decode()
+    assert "Add this book to your shelf to keep a log." in page
+    response = reader_client.post(
+        reverse("bookshelf:status", args=[book.slug]),
+        {"status": "want"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="book-status",
+        HTTP_HX_CURRENT_URL=f"http://testserver{reverse('catalogue:book', args=[book.slug])}",
+    )
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert 'id="book-status"' in body
+    assert 'id="log"' in body
+    assert "Save log" in body
+    assert "Add this book to your shelf to keep a log." not in body
+
+
+def test_saving_a_log_with_htmx_does_not_redirect(reader_client, reader, book):
+    reading_set(user=reader, work=book, status=Reading.Status.FINISHED)
+    fields = {field.key: field for field in visible_fields(user=reader, scope="book")}
+    saved = reader_client.post(
+        reverse("bookshelf:book_log", args=[book.slug]),
+        {f"field_{fields['rating'].id}": "4.25"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="log",
+    )
+    body = saved.content.decode()
+    assert saved.status_code == 200
+    assert 'id="log"' in body
+    assert "Log saved." in body
+    assert 'value="4.25"' in body
+
+
+def test_tracking_changes_with_htmx_stay_on_the_scope(reader_client, reader):
+    reader_setup(reader)
+    fields = {field.key: field for field in visible_fields(user=reader, scope="book")}
+    hidden = reader_client.post(
+        reverse("accounts:tracking"),
+        {"action": "hide", "scope": "book", "field": fields["rating"].id},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="tracking-scope",
+    )
+    body = hidden.content.decode()
+    assert hidden.status_code == 200
+    assert 'id="tracking-scope"' in body
+    assert "Show" in body
+
+
+def test_settings_save_with_htmx_does_not_redirect(reader_client, reader):
+    saved = reader_client.post(
+        reverse("accounts:settings"),
+        {"name": "Ada Lovelace", "reading_languages": "en"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="settings-form",
+    )
+    body = saved.content.decode()
+    assert saved.status_code == 200
+    assert 'id="settings-form"' in body
+    assert "Settings saved." in body
+    reader.refresh_from_db()
+    assert reader.name == "Ada Lovelace"
+
+
+def test_shelf_status_htmx_refreshes_the_shelf(reader_client, book):
+    response = reader_client.post(
+        reverse("bookshelf:status", args=[book.slug]),
+        {"status": "want"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="book-status",
+        HTTP_HX_CURRENT_URL=f"http://testserver{reverse('bookshelf:index')}?shelf=want",
+    )
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert 'id="bookshelf-body"' in body
+    assert "hx-swap-oob" in body
+    assert "Pride and Prejudice" in body

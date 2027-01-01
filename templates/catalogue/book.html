@@ -36,63 +36,44 @@
       {% endif %}
     </header>
 
-    {% if languages %}
-      <section class="book-about mt-5" id="editions">
-        <details class="book-about-languages">
-          <summary>
-            <span class="book-about-copy">
-              <span class="book-about-kicker">Languages</span>
-              <span class="book-about-summary">{{ language_summary }}</span>
-              <span class="book-about-meta">
-                {{ languages|length }} language{{ languages|length|pluralize }}
-                {% if edition_total %} · {{ edition_label }} edition{{ edition_total|pluralize }}{% endif %}
+    <div class="title-column">
+      {% if languages %}
+        <section class="title-block" id="editions">
+          <h2 class="book-about-kicker mb-2">Languages</h2>
+          <details class="book-about-languages">
+            <summary>
+              <span class="book-about-copy">
+                <span class="book-about-summary">{{ language_summary }}</span>
+                <span class="book-about-meta">
+                  {{ languages|length }} language{{ languages|length|pluralize }}
+                  {% if edition_total %} · {{ edition_label }} edition{{ edition_total|pluralize }}{% endif %}
+                </span>
               </span>
-            </span>
-          </summary>
-          <ul class="book-language-list">
-            {% for language in languages %}
-              {% include "catalogue/expression.html" %}
+            </summary>
+            <ul class="book-language-list">
+              {% for language in languages %}
+                {% include "catalogue/expression.html" %}
+              {% endfor %}
+            </ul>
+          </details>
+        </section>
+      {% endif %}
+
+      {% include "includes/title_log.html" %}
+
+      {% if tracks %}
+        <section class="title-block" id="tracks">
+          <h2 class="book-about-kicker mb-2">On these tracks</h2>
+          <ul class="book-track-list">
+            {% for track in tracks %}
+              <li>{% track_row track %}</li>
             {% endfor %}
           </ul>
-        </details>
-      </section>
-    {% endif %}
-
-    {% include "includes/title_log.html" %}
-
-    {% if tracks %}
-      <section class="book-about mt-5" id="tracks">
-        <h2 class="book-about-kicker mb-1">On these tracks</h2>
-        <ul class="book-track-list">
-          {% for track in tracks %}
-            <li>{% track_row track %}</li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
-
-    <section class="mt-5">
-      <h2 class="h4">Readers</h2>
-      {% if readers %}
-        <div class="avatar-stack">
-          {% for row in readers|slice:":5" %}
-            <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-secondary' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {{ row.get_status_display }}">
-              {% if row.user.photo %}
-                <img class="avatar-img" src="{{ row.user.photo.url }}" alt="{{ row.user.name }}, {{ row.get_status_display }}">
-              {% else %}
-                <span class="visually-hidden">{{ row.user.name }}, {{ row.get_status_display }}</span>
-                {{ row.user.initials }}
-              {% endif %}
-            </a>
-          {% endfor %}
-          {% if readers|length > 5 %}
-            <span class="avatar theme-secondary" title="{{ readers|length|add:'-5' }} more">+{{ readers|length|add:"-5" }}</span>
-          {% endif %}
-        </div>
-      {% else %}
-        <p class="fg-2 mb-0">No one has marked this book yet.</p>
+        </section>
       {% endif %}
-    </section>
+
+      {% include "includes/title_readers.html" %}
+    </div>
 
   </div>
 {% endblock %}

@@ -189,6 +189,18 @@ def test_a_reader_can_rate_a_track_and_change_the_score(reader_client, reader, o
     assert saved.status_code == 302
     assert TrackRating.objects.get(user=reader, track=track).score == Decimal("4")
 
+    quiet = reader_client.post(
+        reverse("tracks:rate", args=[track.slug]),
+        {"score": "4.25"},
+        headers={"Accept": "application/json"},
+    )
+    assert quiet.status_code == 200
+    payload = quiet.json()
+    assert payload["score"] == "4.25"
+    assert payload["label"] == "4.25"
+    assert payload["summary"] == "4.25 · 1 rating"
+    assert TrackRating.objects.get(user=reader, track=track).score == Decimal("4.25")
+
     reader_client.post(reverse("tracks:rate", args=[track.slug]), {"score": "3.75"})
     assert TrackRating.objects.get(user=reader, track=track).score == Decimal("3.75")
 

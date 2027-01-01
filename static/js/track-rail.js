@@ -1,7 +1,9 @@
 // Horizontal cover rail: shift buttons, keyboard, and the up-next stop in view.
 
-const rail = document.getElementById("track-path");
-if (rail) {
+const bindTrackRail = () => {
+  const rail = document.getElementById("track-path");
+  if (!rail || rail.dataset.ready) return;
+  rail.dataset.ready = "1";
   const section = rail.closest(".track-rail");
   const buttons = [...(section?.querySelectorAll(".track-rail-shift") || [])];
 
@@ -43,4 +45,8 @@ if (rail) {
   const next = rail.querySelector(".track-stop.is-next");
   if (next) next.scrollIntoView({ inline: "start", block: "nearest" });
   sync();
-}
+};
+
+bindTrackRail();
+document.body.addEventListener("htmx:afterSwap", bindTrackRail);
+document.body.addEventListener("htmx:oobAfterSwap", bindTrackRail);

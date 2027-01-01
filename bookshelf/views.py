@@ -2,16 +2,18 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from bookshelf.forms import OwnedForm, StatusForm, WatchForm
 from bookshelf.imports import SOURCES, parse_upload
+from bookshelf.logs import log_context
 from bookshelf.models import OwnedWork, Reading, Watch
 from bookshelf.services import import_statuses, import_watches, owned_set, reading_set, watch_set
 from catalogue.models import Movie, Work
 from catalogue.selectors import present_movie, present_work, works_for_cards
-from common.http import login_required, partial_htmx
+from common.http import current_query, htmx_response, login_required, on_path, partial_htmx
 from common.languages import reading_languages
 from tracks.models import Track, TrackFollow
 from tracks.selectors import mark_track_cards, progress_summary, tracks_for_cards
@@ -83,12 +85,18 @@ def _cards_for(user, languages, statuses, shelf: str):
     return [card for _when, card in mixed]
 
 
-@login_required
-def index(request):
+def _requested_shelf(request) -> str:
+    shelf = request.GET.get("shelf", "")
+    if not shelf:
+        shelf = current_query(request, "shelf")
+    return shelf
+
+
+def _shelf_context(request) -> dict:
     """One shelf at a time. A tab swap used to rebuild every shelf, covers included."""
     languages = reading_languages(request)
     counts = _shelf_counts(request.user)
-    shelf = request.GET.get("shelf", "")
+    shelf = _requested_shelf(request)
     if shelf not in counts:
         shelf = next((key for key, _label in SHELVES if counts[key]), "reading")
 
@@ -163,24 +171,33 @@ def index(request):
                 continue
             shelf_tracks.append({"track": track})
 
+    return {
+        "shelf": shelf,
+        "pills": [(key, label, counts[key], f"?shelf={key}") for key, label in SHELVES],
+        "empty": EMPTY.get(shelf, ""),
+        "reading_now": reading_now,
+        "want": want,
+        "finished": finished,
+        "stopped": stopped,
+        "owned": owned,
+        "shelf_tracks": shelf_tracks,
+    }
+
+
+def _shelf_oob(request) -> list[str]:
+    if not on_path(request, reverse("bookshelf:index")):
+        return []
+    html = render_to_string("bookshelf/index.html#bookshelf-body", _shelf_context(request), request=request)
+    return [html.replace('<div id="bookshelf-body"', '<div id="bookshelf-body" hx-swap-oob="outerHTML"', 1)]
+
+
+@login_required
+def index(request):
+    context = _shelf_context(request)
     template = "bookshelf/index.html"
     if partial_htmx(request) and request.headers.get("HX-Target") == "bookshelf-body":
         template = "bookshelf/index.html#bookshelf-body"
-    return render(
-        request,
-        template,
-        {
-            "shelf": shelf,
-            "pills": [(key, label, counts[key], f"?shelf={key}") for key, label in SHELVES],
-            "empty": EMPTY.get(shelf, ""),
-            "reading_now": reading_now,
-            "want": want,
-            "finished": finished,
-            "stopped": stopped,
-            "owned": owned,
-            "shelf_tracks": shelf_tracks,
-        },
-    )
+    return render(request, template, context)
 
 
 @login_required
@@ -192,7 +209,17 @@ def set_status(request, slug: str):
         return render(request, "includes/book_status.html", _status_context(request, work), status=422)
     reading_set(user=request.user, work=work, status=form.cleaned_data["status"])
     if request.htmx:
-        return render(request, "includes/book_status.html", _status_context(request, work))
+        context = _status_context(request, work)
+        return htmx_response(
+            request,
+            "includes/book_status.html",
+            context,
+            extras=[
+                ("includes/title_log.html", {**context, "oob": True}),
+                ("includes/title_readers.html", {**context, "oob": True}),
+            ],
+            html_extras=_shelf_oob(request),
+        )
     return redirect(work)
 
 
@@ -205,10 +232,11 @@ def set_owned(request, slug: str):
         owned_set(user=request.user, work=work, owned=form.cleaned_data["owned"])
     if request.htmx:
         owned = OwnedWork.objects.filter(user=request.user, work=work).exists()
-        return render(
+        return htmx_response(
             request,
             "includes/book_owned.html",
             {"book": present_work(work, languages=reading_languages(request)), "owned": owned},
+            html_extras=_shelf_oob(request),
         )
     return redirect(work)
 
@@ -222,26 +250,52 @@ def set_watch(request, slug: str):
         return render(request, "includes/movie_status.html", _watch_context(request, movie), status=422)
     watch_set(user=request.user, movie=movie, status=form.cleaned_data["status"])
     if request.htmx:
-        return render(request, "includes/movie_status.html", _watch_context(request, movie))
+        context = _watch_context(request, movie)
+        return htmx_response(
+            request,
+            "includes/movie_status.html",
+            context,
+            extras=[
+                ("includes/title_log.html", {**context, "oob": True}),
+                ("includes/title_watchers.html", {**context, "oob": True}),
+            ],
+            html_extras=_shelf_oob(request),
+        )
     return redirect(movie)
 
 
 def _watch_context(request, movie):
     watch = Watch.objects.filter(user=request.user, movie=movie).first()
-    return {
+    watchers = (
+        Watch.objects.filter(movie=movie, status__in=[Watch.Status.WATCHING, Watch.Status.WATCHED])
+        .select_related("user")
+        .order_by("status", "user__name")
+    )
+    context = {
         "movie": present_movie(movie),
         "watch": watch,
+        "watchers": watchers,
         "statuses": Watch.Status,
     }
+    context.update(log_context(user=request.user, movie=movie))
+    return context
 
 
 def _status_context(request, work):
     reading = Reading.objects.filter(user=request.user, work=work).first()
-    return {
+    readers = (
+        Reading.objects.filter(work=work, status__in=[Reading.Status.READING, Reading.Status.FINISHED])
+        .select_related("user")
+        .order_by("status", "user__name")
+    )
+    context = {
         "book": present_work(work, languages=reading_languages(request)),
         "reading": reading,
+        "readers": readers,
         "statuses": Reading.Status,
     }
+    context.update(log_context(user=request.user, work=work))
+    return context
 
 
 @login_required

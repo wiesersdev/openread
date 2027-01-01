@@ -1,0 +1,5 @@
+<form id="settings-form" method="post" enctype="multipart/form-data" hx-post="{% url 'accounts:settings' %}" hx-target="#settings-form" hx-swap="outerHTML" hx-encoding="multipart/form-data">
+  {% csrf_token %}
+  {% include "includes/fields.html" %}
+  <button class="btn-solid btn-styled theme-primary" type="submit">Save</button>
+</form>

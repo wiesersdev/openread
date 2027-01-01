@@ -264,8 +264,9 @@ def test_reading_languages_are_a_dropdown(reader_client, reader):
     assert "Languages you speak" not in body
     assert 'data-code="en"' in body
     assert body.index('data-code="en"') < body.index('data-code="nl"')
-    assert 'hasAttribute("data-up")' in body
-    assert 'hasAttribute("data-remove")' in body
+    assert "reading-languages.js" in body
+    assert "data-up" in body
+    assert "data-remove" in body
     reader_client.post(reverse("accounts:settings"), {"name": "Ada Lovelace", "reading_languages": "nl,en"})
     reader.refresh_from_db()
     assert reader.reading_languages == ["nl", "en"]

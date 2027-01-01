@@ -1,0 +1,29 @@
+<div class="mx-auto" id="thread" style="max-width: 40rem;">
+  {% for note in conversation %}
+    <div class="d-flex mb-3 {% if note.sender_id == request.user.id %}justify-content-end{% endif %}">
+      <div style="max-width: 85%;">
+        <div class="px-3 py-2 rounded-4 {% if note.sender_id == request.user.id %}theme-primary theme-contrast{% else %}bg-1 border{% endif %}">{{ note.body|linebreaksbr }}</div>
+        <div class="small fg-3 mt-1 {% if note.sender_id == request.user.id %}text-end{% endif %}">
+          {% if note.sender_id == request.user.id %}You{% elif note.sender %}{{ note.sender.name }}{% else %}OpenRead{% endif %}
+          · {{ note.created_at|date:"j M Y, H:i" }}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <p class="text-center fg-2">No messages yet. Say hello, or ask about a book they've read.</p>
+  {% endfor %}
+
+  {% if from_openread %}
+    <p class="small fg-3 text-center mt-4 mb-0">You can't reply to messages from OpenRead.</p>
+  {% else %}
+    <form class="mt-4" method="post" hx-post="{{ request.path }}" hx-target="#thread" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label class="visually-hidden" for="{{ form.body.id_for_label }}">Message to {{ other.name }}</label>
+      {{ form.body }}
+      {% for error in form.body.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      <div class="d-flex justify-content-end mt-2">
+        <button class="btn-solid btn-styled theme-primary" type="submit">Send</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
