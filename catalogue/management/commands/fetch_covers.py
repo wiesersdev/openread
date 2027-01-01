@@ -7,6 +7,7 @@ second. The picture is saved on an edition of that book, under media/book_covers
     python manage.py fetch_covers
     python manage.py fetch_covers --limit 5
     python manage.py fetch_covers --slug pride-and-prejudice
+    uv run python scripts/fetch_covers.py --env-file envs/.env.prod
 """
 
 import json

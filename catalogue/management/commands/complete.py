@@ -1,3 +1,10 @@
+"""Fill in the titles in other languages and the editions the catalogue doesn't have yet.
+
+python manage.py complete
+python manage.py complete --limit 5
+uv run python scripts/complete.py --env-file envs/.env.prod
+"""
+
 from django.core.management.base import BaseCommand
 
 from catalogue.complete import fill
