@@ -8,7 +8,7 @@
 
     {% if scope %}
       <p class="small fg-3 mb-3"><a href="{% url 'accounts:tracking' %}">Books and movies</a></p>
-      {% include "bookshelf/tracking_scope.html" with scope=scope title=title fields=fields hidden=hidden archived=archived current=current templates=templates field_types=field_types %}
+      {% include "bookshelf/tracking_scope.html" %}
     {% else %}
       <p>What do you want to change?</p>
       <h2 class="h6 mt-4 mb-2">Books</h2>

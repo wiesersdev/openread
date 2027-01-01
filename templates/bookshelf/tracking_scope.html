@@ -1,8 +1,8 @@
-<section class="tracking-scope mb-5">
+<section class="tracking-scope mb-5" id="tracking-scope">
   <h2 class="h4 mb-3">{{ title }}</h2>
   <div class="tracking-templates mb-4">
     {% for template in templates %}
-      <form method="post">
+      <form method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
         {% csrf_token %}
         <input type="hidden" name="action" value="template">
         <input type="hidden" name="scope" value="{{ scope }}">
@@ -24,7 +24,7 @@
         </div>
         <div class="tracking-field-actions">
           {% if row.shown %}
-            <form method="post">
+            <form method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
               {% csrf_token %}
               <input type="hidden" name="action" value="hide">
               <input type="hidden" name="scope" value="{{ scope }}">
@@ -32,7 +32,7 @@
               <button class="btn-outline theme-secondary btn-sm" type="submit">Hide</button>
             </form>
           {% else %}
-            <form method="post">
+            <form method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
               {% csrf_token %}
               <input type="hidden" name="action" value="show">
               <input type="hidden" name="scope" value="{{ scope }}">
@@ -41,7 +41,7 @@
             </form>
           {% endif %}
           {% if not row.field.is_builtin %}
-            <form method="post" class="tracking-rename">
+            <form method="post" class="tracking-rename" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
               {% csrf_token %}
               <input type="hidden" name="action" value="rename">
               <input type="hidden" name="scope" value="{{ scope }}">
@@ -49,7 +49,7 @@
               <input class="form-control" name="label" value="{{ row.field.label }}" aria-label="Rename {{ row.field.label }}">
               <button class="btn-outline theme-secondary btn-sm" type="submit">Rename</button>
             </form>
-            <form method="post">
+            <form method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
               {% csrf_token %}
               <input type="hidden" name="action" value="archive">
               <input type="hidden" name="scope" value="{{ scope }}">
@@ -62,7 +62,7 @@
     {% endfor %}
   </ul>
 
-  <form class="tracking-add mt-4" method="post">
+  <form class="tracking-add mt-4" method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
     {% csrf_token %}
     <input type="hidden" name="action" value="add">
     <input type="hidden" name="scope" value="{{ scope }}">
@@ -90,14 +90,14 @@
           <li class="tracking-field">
             <p class="mb-0">{{ field.label }}</p>
             <div class="tracking-field-actions">
-              <form method="post">
+              <form method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="restore">
                 <input type="hidden" name="scope" value="{{ scope }}">
                 <input type="hidden" name="field" value="{{ field.id }}">
                 <button class="btn-outline theme-secondary btn-sm" type="submit">Restore</button>
               </form>
-              <form method="post">
+              <form method="post" hx-post="{% url 'accounts:tracking' %}?scope={{ scope }}" hx-target="#tracking-scope" hx-swap="outerHTML">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="scope" value="{{ scope }}">

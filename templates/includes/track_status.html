@@ -1,0 +1,71 @@
+<div class="track-status mt-5" id="track-status"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if follow and follow.state != "saved" %}
+    <div class="track-status-actions">
+      {% if follow.state == "following" and next_stop %}
+        <a class="track-cta" href="{{ next_stop.url }}">Continue</a>
+      {% elif follow.state == "paused" %}
+        <form method="post" action="{% url 'tracks:follow' track.slug %}" hx-post="{% url 'tracks:follow' track.slug %}" hx-target="#track-status" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="state" value="following">
+          <button class="track-cta" type="submit">Resume</button>
+        </form>
+      {% endif %}
+      {% if follow.state == "following" %}
+        <form method="post" action="{% url 'tracks:follow' track.slug %}" hx-post="{% url 'tracks:follow' track.slug %}" hx-target="#track-status" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="state" value="paused">
+          <button class="track-status-quiet" type="submit">Pause</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'tracks:follow' track.slug %}" hx-post="{% url 'tracks:follow' track.slug %}" hx-target="#track-status" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="state" value="">
+        <button class="track-status-quiet" type="submit">Leave</button>
+      </form>
+    </div>
+    {% if total %}
+      <div class="track-meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ done }}" aria-label="{{ done }} of {{ total }} finished">
+        <span style="width: {% widthratio done total 100 %}%;"></span>
+      </div>
+    {% endif %}
+    <p class="track-status-line">
+      {{ follow.get_state_display }} · {{ done }} of {{ total }}
+      {% if next_stop and follow.state != "completed" %}
+        · Up next <a href="{{ next_stop.url }}">{{ next_stop.title }}</a>
+      {% endif %}
+    </p>
+    {% if follow.state == "completed" %}
+      <p class="track-page-kicker mb-0">You've been through the whole track.</p>
+    {% endif %}
+  {% elif track.is_retired %}
+    <p class="track-page-kicker">This track is retired. It can no longer be started.</p>
+  {% else %}
+    <div class="track-status-actions">
+      {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'tracks:follow' track.slug %}" hx-post="{% url 'tracks:follow' track.slug %}" hx-target="#track-status" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="state" value="following">
+          <button class="track-cta" type="submit">Start this track</button>
+        </form>
+        <form method="post" action="{% url 'tracks:follow' track.slug %}" hx-post="{% url 'tracks:follow' track.slug %}" hx-target="#track-status" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="state" value="{% if follow %}{% else %}saved{% endif %}">
+          <button class="track-status-quiet" type="submit">{% include "includes/bookmark.html" with filled=follow %}{% if follow %}Saved for later{% else %}Save for later{% endif %}</button>
+        </form>
+      {% else %}
+        <a class="track-cta" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">Start this track</a>
+        <a class="track-status-quiet" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">{% include "includes/bookmark.html" %}Save for later</a>
+      {% endif %}
+    </div>
+    <p class="track-status-line">
+      {% if movie_count and book_count %}
+        In order. The first goes on Want, then the next when you finish it.
+      {% elif movie_count %}
+        In order. The first goes on Want to watch, then the next when you finish it.
+      {% else %}
+        In order. The first goes on Want to read, then the next when you finish it.
+      {% endif %}
+      {% if finished_count %} You've finished {{ finished_count }} of {{ total }} already.{% endif %}
+    </p>
+  {% endif %}
+</div>

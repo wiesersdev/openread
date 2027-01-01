@@ -1,0 +1,19 @@
+<section class="title-block" id="title-watchers"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <h2 class="book-about-kicker mb-2">Watchers</h2>
+  {% if watchers %}
+    <div class="avatar-stack">
+      {% for row in watchers|slice:":5" %}
+        <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-secondary' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {{ row.get_status_display }}">
+          {% if row.user.photo %}
+            <img class="avatar-img" src="{{ row.user.photo.url }}" alt="{{ row.user.name }}, {{ row.get_status_display }}">
+          {% else %}
+            <span class="visually-hidden">{{ row.user.name }}, {{ row.get_status_display }}</span>
+            {{ row.user.initials }}
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="fg-2 mb-0">No one has marked this movie yet.</p>
+  {% endif %}
+</section>

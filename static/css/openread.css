@@ -338,12 +338,26 @@ footer .footer-brand:hover {
   max-width: 52rem;
 }
 
+.title-column {
+  display: grid;
+  max-width: 36rem;
+  margin: 2.75rem auto 0;
+}
+
+.title-block {
+  padding: 1.2rem 0 1.3rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.title-column > .title-block:last-child {
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
 .book-hero-cover {
   width: 13rem;
 }
 
 .movie-overview {
-  max-width: 36rem;
   text-align: left;
 }
 
@@ -415,12 +429,6 @@ footer .footer-brand:hover {
   text-decoration: underline;
 }
 
-.book-about {
-  max-width: 36rem;
-  margin-left: auto;
-  margin-right: auto;
-}
-
 .book-about-languages > summary,
 .book-language-editions > summary,
 .book-language-row {
@@ -432,6 +440,7 @@ footer .footer-brand:hover {
 
 .book-about-languages > summary {
   grid-template-columns: minmax(0, 1fr) 0.75rem;
+  padding-block: 0.15rem 0;
 }
 
 .book-language-editions > summary {
@@ -531,11 +540,12 @@ footer .footer-brand:hover {
   column-gap: 0.85rem;
   padding: 0.8rem 0;
   color: inherit;
-  border-top: 1px solid var(--bs-border-color);
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .book-track-list li:last-child .book-track-row {
-  border-bottom: 1px solid var(--bs-border-color);
+  border-bottom: 0;
+  padding-bottom: 0.15rem;
 }
 
 .book-track-row::after {
@@ -1703,8 +1713,14 @@ body:has(> .site-top) #flash {
   cursor: pointer;
 }
 
+.track-stars.is-preview .track-star-empty,
+.log-stars.is-preview .track-star-empty {
+  color: color-mix(in srgb, var(--bs-fg-body) 42%, transparent);
+}
+
 .track-stars.is-preview .track-star-fill,
 .log-stars.is-preview .track-star-fill {
+  color: var(--bs-fg-body);
   transition: width 80ms linear;
 }
 
@@ -2428,8 +2444,6 @@ body:has(> .site-top) #flash {
 }
 
 .title-log {
-  max-width: 28rem;
-  margin-inline: auto;
   text-align: left;
 }
 
@@ -2438,12 +2452,32 @@ body:has(> .site-top) #flash {
   justify-content: space-between;
   align-items: baseline;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .title-log-form {
   display: grid;
-  gap: 0.9rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.95rem 1rem;
+}
+
+.title-log-field,
+.title-log-form > button {
+  grid-column: 1 / -1;
+}
+
+.title-log-field.is-date {
+  grid-column: auto;
+}
+
+@media (max-width: 28rem) {
+  .title-log-form {
+    grid-template-columns: 1fr;
+  }
+
+  .title-log-field.is-date {
+    grid-column: 1 / -1;
+  }
 }
 
 .title-log-label {

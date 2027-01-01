@@ -9,6 +9,7 @@ from bookshelf.logs import (
     apply_template,
     archive_field,
     delete_field,
+    log_context,
     reader_setup,
     rename_field,
     restore_field,
@@ -18,7 +19,9 @@ from bookshelf.logs import (
 )
 from bookshelf.models import LogField, LogTemplate
 from catalogue.models import Movie, Work
-from common.http import login_required
+from catalogue.selectors import present_movie, present_work
+from common.http import htmx_response, login_required
+from common.languages import reading_languages
 
 
 @login_required
@@ -30,6 +33,12 @@ def save_book_log(request, slug: str):
         messages.success(request, "Log saved.")
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
+    if request.htmx:
+        context = {
+            "book": present_work(work, languages=reading_languages(request)),
+            **log_context(user=request.user, work=work),
+        }
+        return htmx_response(request, "includes/title_log.html", context)
     return redirect(work)
 
 
@@ -42,6 +51,12 @@ def save_movie_log(request, slug: str):
         messages.success(request, "Log saved.")
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
+    if request.htmx:
+        context = {
+            "movie": present_movie(movie),
+            **log_context(user=request.user, movie=movie),
+        }
+        return htmx_response(request, "includes/title_log.html", context)
     return redirect(movie)
 
 
@@ -55,6 +70,12 @@ def tracking(request):
             _tracking_action(request)
         except ValidationError as exc:
             messages.error(request, exc.messages[0])
+        if request.htmx and scope:
+            return htmx_response(
+                request,
+                "bookshelf/tracking_scope.html",
+                tracking_context(user=request.user, scope=scope),
+            )
         return redirect(_tracking_url(scope))
     return render(request, "bookshelf/tracking.html", tracking_context(user=request.user, scope=scope))
 

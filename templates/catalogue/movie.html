@@ -19,10 +19,13 @@
       <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4">
         {% include "includes/movie_status.html" %}
       </div>
+    </header>
+
+    <div class="title-column">
       {% if movie.overview %}
         {% with lead=movie.overview|first_paragraph rest=movie.overview|after_first_paragraph %}
           {% if rest or lead|length > 220 %}
-            <details class="movie-overview mt-4 mx-auto">
+            <details class="movie-overview title-block">
               <summary>
                 <span class="movie-overview-lead fg-2">{{ lead }}</span>
                 {% if rest %}<div class="movie-overview-rest fg-2">{{ rest|linebreaks }}</div>{% endif %}
@@ -31,43 +34,25 @@
               </summary>
             </details>
           {% else %}
-            <p class="movie-overview mt-4 mx-auto fg-2">{{ lead }}</p>
+            <p class="movie-overview title-block fg-2">{{ lead }}</p>
           {% endif %}
         {% endwith %}
       {% endif %}
-    </header>
 
-    {% include "includes/title_log.html" %}
+      {% include "includes/title_log.html" %}
 
-    {% if tracks %}
-      <section class="book-about mt-5" id="tracks">
-        <h2 class="book-about-kicker mb-1">On these tracks</h2>
-        <ul class="book-track-list">
-          {% for track in tracks %}
-            <li>{% track_row track %}</li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
-
-    <section class="mt-5">
-      <h2 class="h4">Watchers</h2>
-      {% if watchers %}
-        <div class="avatar-stack">
-          {% for row in watchers|slice:":5" %}
-            <a class="avatar text-decoration-none{% if not row.user.photo %} {% cycle 'theme-primary' 'theme-secondary' %}{% endif %}" href="{{ row.user.get_absolute_url }}" title="{{ row.user.name }} · {{ row.get_status_display }}">
-              {% if row.user.photo %}
-                <img class="avatar-img" src="{{ row.user.photo.url }}" alt="{{ row.user.name }}, {{ row.get_status_display }}">
-              {% else %}
-                <span class="visually-hidden">{{ row.user.name }}, {{ row.get_status_display }}</span>
-                {{ row.user.initials }}
-              {% endif %}
-            </a>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="fg-2 mb-0">No one has marked this movie yet.</p>
+      {% if tracks %}
+        <section class="title-block" id="tracks">
+          <h2 class="book-about-kicker mb-2">On these tracks</h2>
+          <ul class="book-track-list">
+            {% for track in tracks %}
+              <li>{% track_row track %}</li>
+            {% endfor %}
+          </ul>
+        </section>
       {% endif %}
-    </section>
+
+      {% include "includes/title_watchers.html" %}
+    </div>
   </div>
 {% endblock %}

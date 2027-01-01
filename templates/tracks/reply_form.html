@@ -1,7 +1,7 @@
 {% if request.user.is_authenticated %}
   <details class="track-reply mt-2"{% if reply_to == post.id %} open{% endif %}>
     <summary>Reply</summary>
-    <form class="mt-2" method="post" action="{% url 'tracks:reply' track.slug post.id %}">
+    <form class="mt-2" method="post" action="{% url 'tracks:reply' track.slug post.id %}" hx-post="{% url 'tracks:reply' track.slug post.id %}" hx-target="#notes" hx-swap="outerHTML">
       {% csrf_token %}
       <div class="mb-2 form-field">
         <label class="visually-hidden" for="reply-{{ post.id }}">Reply</label>

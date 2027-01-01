@@ -1,14 +1,16 @@
 {% if request.user.is_authenticated %}
-  <section class="title-log mt-5" id="log">
+  <section class="title-log title-block" id="log"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
     <div class="title-log-head">
       <h2 class="book-about-kicker mb-0">Your log</h2>
-      <a class="small" href="{% url 'accounts:tracking' %}?scope={{ log_scope }}">Change what you track</a>
+      {% if log_ready %}
+        <a class="small" href="{% url 'accounts:tracking' %}?scope={{ log_scope }}">Change what you track</a>
+      {% endif %}
     </div>
     {% if log_ready %}
-      <form class="title-log-form" method="post" action="{% if log_scope == 'movie' %}{% url 'bookshelf:movie_log' movie.movie.slug %}{% else %}{% url 'bookshelf:book_log' book.work.slug %}{% endif %}">
+      <form class="title-log-form" method="post" action="{% if log_scope == 'movie' %}{% url 'bookshelf:movie_log' movie.movie.slug %}{% else %}{% url 'bookshelf:book_log' book.work.slug %}{% endif %}" hx-post="{% if log_scope == 'movie' %}{% url 'bookshelf:movie_log' movie.movie.slug %}{% else %}{% url 'bookshelf:book_log' book.work.slug %}{% endif %}" hx-target="#log" hx-swap="outerHTML">
         {% csrf_token %}
         {% for row in log_fields %}
-          <div class="title-log-field">
+          <div class="title-log-field{% if row.field.field_type == 'date' %} is-date{% endif %}">
             <label class="title-log-label" for="{{ row.name }}">{{ row.label }}{% if row.show_unit %} <span class="fg-3">{{ row.field.unit }}</span>{% endif %}</label>
             {% if row.field.field_type == "rating" %}
               <div class="log-stars" data-rating="{{ row.value|default:'0' }}">
@@ -78,7 +80,8 @@
         </details>
       {% endif %}
     {% else %}
-      <p class="fg-2 mb-0">Add this {% if log_scope == "movie" %}movie{% else %}book{% endif %} to your shelf to keep a log.</p>
+      <p class="fg-2 mb-2">Add this {% if log_scope == "movie" %}movie{% else %}book{% endif %} to your shelf to keep a log.</p>
+      <a class="small" href="{% url 'accounts:tracking' %}?scope={{ log_scope }}">Change what you track</a>
     {% endif %}
   </section>
 {% endif %}

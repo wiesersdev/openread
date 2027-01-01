@@ -9,7 +9,7 @@ from accounts.forms import ProfileForm, WelcomeForm
 from accounts.models import User
 from accounts.selectors import known_tracks, profile_for, public_shelves, public_tracks
 from accounts.services import profile_update
-from common.http import login_required
+from common.http import htmx_response, login_required
 from common.languages import language_name, reading_languages
 from tracks.models import Track
 from tracks.selectors import tracks_for_cards
@@ -59,7 +59,24 @@ def settings(request):
         if form.is_valid():
             profile_update(user=user, data=form.cleaned_data)
             messages.success(request, "Settings saved.")
+            if request.htmx:
+                user.refresh_from_db()
+                form = ProfileForm(
+                    initial={
+                        "name": user.name,
+                        "tagline": user.tagline,
+                        "location": user.location,
+                        "bio": user.bio,
+                        "study_fields": user.study_fields,
+                        "site_language": user.site_language,
+                        "reading_languages": ", ".join(user.reading_languages),
+                    },
+                    user=user,
+                )
+                return htmx_response(request, "accounts/settings_form.html", {"form": form})
             return redirect("accounts:settings")
+        if request.htmx:
+            return htmx_response(request, "accounts/settings_form.html", {"form": form})
     else:
         form = ProfileForm(
             initial={

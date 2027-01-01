@@ -1,0 +1,10 @@
+{% if messages %}
+  <div hx-swap-oob="beforeend:#flash">
+    {% for message in messages %}
+      <div class="alert {% if message.tags == 'error' %}theme-danger{% elif message.tags == 'success' %}theme-success{% elif message.tags == 'warning' %}theme-warning{% elif message.tags == 'debug' %}theme-secondary{% else %}theme-info{% endif %}" role="status" data-bs-delay="5000">
+        <p class="mb-0">{{ message }}</p>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

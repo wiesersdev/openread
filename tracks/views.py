@@ -1,13 +1,13 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from bookshelf.models import Reading, Watch
 from catalogue.models import Movie, Work
 from catalogue.selectors import present_movie, present_works, search_movies, search_works, works_queryset
-from common.http import login_required
+from common.http import current_path, htmx_response, login_required
 from common.languages import reading_languages
 from tracks.backdrops import for_track
 from tracks.community import can_moderate, note_create, suggestion_decide
@@ -163,7 +163,25 @@ def follow(request, slug: str):
     if not form.is_valid():
         return HttpResponse("Choose what to do with this track.", status=422)
     follow_set(user=request.user, track=track, state=form.cleaned_data["state"])
+    if request.htmx:
+        return _track_swap(request, track, primary="status")
     return redirect(track)
+
+
+def _rating_payload(*, user, track: Track) -> dict:
+    average, rating_count = rating_summaries([track]).get(track.id, (None, 0))
+    mine = rating_for(user=user, track=track)
+    score = f"{mine.score:.2f}" if mine is not None else ""
+    noun = "rating" if rating_count == 1 else "ratings"
+    return {
+        "score": score,
+        "label": rating_label(mine.score) if mine is not None else "",
+        "average_label": rating_label(average),
+        "count": rating_count,
+        "summary": f"{rating_label(average)} · {rating_count} {noun}" if rating_count else "",
+        "stars": rating_stars(average),
+        "user_stars": rating_stars(mine.score if mine is not None else 0),
+    }
 
 
 @login_required
@@ -174,6 +192,8 @@ def rate(request, slug: str):
         rating_set(user=request.user, track=track, score=request.POST.get("score", ""))
     except ValidationError as exc:
         return HttpResponse(exc.messages[0], status=422)
+    if "application/json" in request.headers.get("Accept", ""):
+        return JsonResponse(_rating_payload(user=request.user, track=track))
     return redirect(track)
 
 
@@ -189,6 +209,8 @@ def skip(request, slug: str, work_slug: str):
         skip_set(user=request.user, track=track, work=work, reason=form.cleaned_data["reason"])
     except ValidationError as exc:
         return HttpResponse(exc.messages[0], status=422)
+    if request.htmx:
+        return _track_swap(request, track, primary="rail")
     return redirect(track)
 
 
@@ -204,6 +226,8 @@ def skip_movie(request, slug: str, movie_slug: str):
         skip_set(user=request.user, track=track, movie=movie, reason=form.cleaned_data["reason"])
     except ValidationError as exc:
         return HttpResponse(exc.messages[0], status=422)
+    if request.htmx:
+        return _track_swap(request, track, primary="rail")
     return redirect(track)
 
 
@@ -335,7 +359,57 @@ def _post_on_track(track: Track, post_id: int) -> TrackPost:
 
 def _detail_with_error(request, track: Track, message: str, **forms):
     messages.error(request, message)
+    if request.htmx:
+        return _notes_swap(request, track, **forms)
     return render(request, "tracks/detail.html", _detail_context(request, track, **forms), status=422)
+
+
+def _on_note_page(request) -> bool:
+    parts = current_path(request).rstrip("/").split("/")
+    return len(parts) >= 2 and parts[-2] == "notes" and parts[-1].isdigit()
+
+
+def _track_swap(request, track: Track, *, primary: str, **forms):
+    track = _visible_track(request, track.slug)
+    context = _detail_context(request, track, **forms)
+    extras = []
+    if primary == "status":
+        template = "includes/track_status.html"
+        extras = [
+            ("includes/track_rail.html", {**context, "oob": True}),
+            ("tracks/community.html", {**context, "oob": True}),
+        ]
+    elif primary == "rail":
+        template = "includes/track_rail.html"
+        extras = [
+            ("includes/track_status.html", {**context, "oob": True}),
+            ("tracks/community.html", {**context, "oob": True}),
+        ]
+    else:
+        template = "tracks/community.html"
+        extras = [
+            ("includes/track_status.html", {**context, "oob": True}),
+            ("includes/track_rail.html", {**context, "oob": True}),
+        ]
+    return htmx_response(request, template, context, extras=extras)
+
+
+def _notes_swap(request, track: Track, post: TrackPost | None = None, **forms):
+    if _on_note_page(request) and post is not None:
+        root = post.thread_root()
+        root.thread = thread_for(post=root)
+        return htmx_response(
+            request,
+            "tracks/note_article.html",
+            {
+                "track": track,
+                "post": root,
+                "can_moderate": can_moderate(user=request.user, track=track),
+                "reply_form": forms.get("reply_form") or ReplyForm(),
+                "reply_to": forms.get("reply_to"),
+            },
+        )
+    return _track_swap(request, track, primary="notes", **forms)
 
 
 @login_required
@@ -344,6 +418,8 @@ def note(request, slug: str):
     track = _visible_track(request, slug)
     form = NoteForm(request.POST, stops=ordered_stops(track))
     if not form.is_valid():
+        if request.htmx:
+            return _notes_swap(request, track, note_form=form)
         return render(request, "tracks/detail.html", _detail_context(request, track, note_form=form), status=422)
     target_work, target_movie = _item_from_token(form.cleaned_data["target"])
     work, movie = _item_from_token(form.cleaned_data["item"])
@@ -362,6 +438,8 @@ def note(request, slug: str):
     except ValidationError as exc:
         return _detail_with_error(request, track, exc.messages[0], note_form=form)
     messages.success(request, "Note posted.")
+    if request.htmx:
+        return _notes_swap(request, track)
     if post.is_long:
         return redirect(post)
     return redirect(f"{track.get_absolute_url()}#notes")
@@ -374,6 +452,10 @@ def reply(request, slug: str, post_id: int):
     parent = _post_on_track(track, post_id)
     form = ReplyForm(request.POST)
     if not form.is_valid():
+        if request.htmx:
+            return _notes_swap(request, track, post=parent, reply_form=form, reply_to=parent.id)
+        if _on_note_page(request) or request.POST.get("from_note"):
+            return redirect(parent.thread_root())
         return render(
             request,
             "tracks/detail.html",
@@ -385,6 +467,8 @@ def reply(request, slug: str, post_id: int):
     except ValidationError as exc:
         return _detail_with_error(request, track, exc.messages[0], reply_form=form, reply_to=parent.id)
     messages.success(request, "Reply posted.")
+    if request.htmx:
+        return _notes_swap(request, track, post=parent)
     return redirect(post)
 
 
@@ -413,12 +497,19 @@ def note_detail(request, slug: str, post_id: int):
 def post_delete(request, slug: str, post_id: int):
     track = _visible_track(request, slug)
     post = _post_on_track(track, post_id)
+    root = post.thread_root()
     try:
         delete_post(user=request.user, post=post)
     except PermissionDenied as exc:
         messages.error(request, str(exc))
+        if request.htmx:
+            return _notes_swap(request, track, post=root)
         return redirect(track)
     messages.info(request, "Post deleted.")
+    if request.htmx and _on_note_page(request) and post.parent_id:
+        return _notes_swap(request, track, post=root)
+    if request.htmx and not _on_note_page(request):
+        return _notes_swap(request, track)
     return redirect(track)
 
 
@@ -441,11 +532,17 @@ def _suggestion_decide(request, slug: str, post_id: int, *, accept: bool):
         suggestion_decide(user=request.user, post=post, accept=accept)
     except PermissionDenied as exc:
         messages.error(request, str(exc))
+        if request.htmx:
+            return _track_swap(request, track, primary="notes")
         return redirect(track)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
+        if request.htmx:
+            return _track_swap(request, track, primary="notes")
         return redirect(f"{track.get_absolute_url()}#notes")
     messages.success(request, "The track is updated." if accept else "Suggestion declined.")
+    if request.htmx:
+        return _track_swap(request, track, primary="notes")
     return redirect(f"{track.get_absolute_url()}#notes")
 
 
