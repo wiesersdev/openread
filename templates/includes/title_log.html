@@ -1,0 +1,84 @@
+{% if request.user.is_authenticated %}
+  <section class="title-log mt-5" id="log">
+    <div class="title-log-head">
+      <h2 class="book-about-kicker mb-0">Your log</h2>
+      <a class="small" href="{% url 'accounts:tracking' %}?scope={{ log_scope }}">Change what you track</a>
+    </div>
+    {% if log_ready %}
+      <form class="title-log-form" method="post" action="{% if log_scope == 'movie' %}{% url 'bookshelf:movie_log' movie.movie.slug %}{% else %}{% url 'bookshelf:book_log' book.work.slug %}{% endif %}">
+        {% csrf_token %}
+        {% for row in log_fields %}
+          <div class="title-log-field">
+            <label class="title-log-label" for="{{ row.name }}">{{ row.label }}{% if row.show_unit %} <span class="fg-3">{{ row.field.unit }}</span>{% endif %}</label>
+            {% if row.field.field_type == "rating" %}
+              <div class="log-stars" data-rating="{{ row.value|default:'0' }}">
+                <input id="{{ row.name }}" type="hidden" name="{{ row.name }}" value="{{ row.value }}">
+                {% for star in row.stars %}
+                  <span class="track-star">
+                    <span class="track-star-face" aria-hidden="true">
+                      <span class="track-star-glyph">
+                        <span class="track-star-empty">★</span>
+                        <span class="track-star-fill" style="width: {{ star.fill }}%">★</span>
+                      </span>
+                    </span>
+                    <span class="track-star-hits">
+                      {% for score in star.quarters %}
+                        <button type="button" data-score="{{ score }}" aria-label="Rate {{ score }} out of 5"></button>
+                      {% endfor %}
+                    </span>
+                  </span>
+                {% endfor %}
+              </div>
+            {% elif row.field.field_type == "note" %}
+              <textarea class="form-control" id="{{ row.name }}" name="{{ row.name }}" rows="3" placeholder="{{ row.placeholder }}">{{ row.value }}</textarea>
+            {% elif row.field.field_type == "date" %}
+              <input class="form-control" id="{{ row.name }}" type="date" name="{{ row.name }}" value="{{ row.value }}">
+            {% elif row.field.field_type == "number" %}
+              <input class="form-control" id="{{ row.name }}" type="number" name="{{ row.name }}" value="{{ row.value }}" step="any" placeholder="{{ row.placeholder }}"{% if row.field.key == "progress" %} min="0" max="100"{% endif %}>
+              {% if row.field.key == "progress" %}<p class="small fg-3 mb-0 mt-1">Percent of the book you have read.</p>{% endif %}
+            {% elif row.field.field_type == "flag" %}
+              <label class="title-log-flag">
+                <input id="{{ row.name }}" type="checkbox" name="{{ row.name }}" value="1"{% if row.value %} checked{% endif %}>
+                Yes
+              </label>
+            {% elif row.field.field_type == "choice" %}
+              <select class="form-control" id="{{ row.name }}" name="{{ row.name }}">
+                <option value="">{{ row.placeholder }}</option>
+                {% for choice in row.field.choices %}
+                  <option value="{{ choice }}"{% if row.value == choice %} selected{% endif %}>{{ choice }}</option>
+                {% endfor %}
+              </select>
+            {% elif row.field.field_type == "choices" %}
+              <div class="title-log-choices" id="{{ row.name }}">
+                {% for choice in row.field.choices %}
+                  <label>
+                    <input type="checkbox" name="{{ row.name }}" value="{{ choice }}"{% if choice in row.value %} checked{% endif %}>
+                    {{ choice }}
+                  </label>
+                {% endfor %}
+              </div>
+            {% else %}
+              <input class="form-control" id="{{ row.name }}" type="text" name="{{ row.name }}" value="{{ row.value }}" placeholder="{{ row.placeholder }}">
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button class="btn-solid btn-styled theme-primary" type="submit">Save log</button>
+      </form>
+      {% if log_kept %}
+        <details class="title-log-kept">
+          <summary>Kept from fields you hid</summary>
+          <dl>
+            {% for row in log_kept %}
+              <div>
+                <dt>{{ row.label }}</dt>
+                <dd>{{ row.display }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+        </details>
+      {% endif %}
+    {% else %}
+      <p class="fg-2 mb-0">Add this {% if log_scope == "movie" %}movie{% else %}book{% endif %} to your shelf to keep a log.</p>
+    {% endif %}
+  </section>
+{% endif %}

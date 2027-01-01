@@ -21,6 +21,11 @@
       </div>
       <div class="lg:col-4">
         <div class="card card-body mb-4">
+          <h2 class="h5">Tracking</h2>
+          <p class="small">Choose the fields you keep about books and movies. Hiding a field keeps its values.</p>
+          <a class="btn-outline theme-primary" href="{% url 'accounts:tracking' %}">Change what you track</a>
+        </div>
+        <div class="card card-body mb-4">
           <h2 class="h5">Import your shelf</h2>
           <p class="small">Bring books from Goodreads or The StoryGraph, and movies from Letterboxd.</p>
           <a class="btn-outline theme-primary" href="{% url 'bookshelf:import' %}">Import books and movies</a>

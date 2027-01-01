@@ -18,13 +18,25 @@ if (form) {
     return Math.max(0.25, Math.ceil(ratio * 20) * 0.25);
   }
 
+  function hotStar(event) {
+    const current = event.target.closest(".track-star");
+    stars.forEach((star) => star.classList.toggle("is-hot", star === current));
+  }
+
+  form.addEventListener("pointerdown", (event) => {
+    form.classList.add("is-preview");
+    hotStar(event);
+  });
+
   form.addEventListener("pointermove", (event) => {
     form.classList.add("is-preview");
+    hotStar(event);
     paint(scoreAt(event));
   });
 
   form.addEventListener("pointerleave", () => {
     form.classList.remove("is-preview");
+    stars.forEach((star) => star.classList.remove("is-hot"));
     paint(saved);
   });
 

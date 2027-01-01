@@ -1,0 +1,113 @@
+<section class="tracking-scope mb-5">
+  <h2 class="h4 mb-3">{{ title }}</h2>
+  <div class="tracking-templates mb-4">
+    {% for template in templates %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="template">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="template" value="{{ template.id }}">
+        <button class="tracking-template{% if current and current.id == template.id %} is-on{% endif %}" type="submit">
+          <span class="tracking-template-name">{{ template.name }}</span>
+          <span class="tracking-template-blurb">{{ template.blurb }}</span>
+        </button>
+      </form>
+    {% endfor %}
+  </div>
+
+  <ul class="tracking-fields">
+    {% for row in fields %}
+      <li class="tracking-field">
+        <div>
+          <p class="tracking-field-name mb-0">{{ row.label }}</p>
+          <p class="small fg-3 mb-0">{{ row.field.get_field_type_display }}{% if row.field.unit %} · {{ row.field.unit }}{% endif %}{% if row.values %} · {{ row.values }} saved{% endif %}</p>
+        </div>
+        <div class="tracking-field-actions">
+          {% if row.shown %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="hide">
+              <input type="hidden" name="scope" value="{{ scope }}">
+              <input type="hidden" name="field" value="{{ row.field.id }}">
+              <button class="btn-outline theme-secondary btn-sm" type="submit">Hide</button>
+            </form>
+          {% else %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="show">
+              <input type="hidden" name="scope" value="{{ scope }}">
+              <input type="hidden" name="field" value="{{ row.field.id }}">
+              <button class="btn-outline theme-secondary btn-sm" type="submit">Show</button>
+            </form>
+          {% endif %}
+          {% if not row.field.is_builtin %}
+            <form method="post" class="tracking-rename">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="rename">
+              <input type="hidden" name="scope" value="{{ scope }}">
+              <input type="hidden" name="field" value="{{ row.field.id }}">
+              <input class="form-control" name="label" value="{{ row.field.label }}" aria-label="Rename {{ row.field.label }}">
+              <button class="btn-outline theme-secondary btn-sm" type="submit">Rename</button>
+            </form>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="archive">
+              <input type="hidden" name="scope" value="{{ scope }}">
+              <input type="hidden" name="field" value="{{ row.field.id }}">
+              <button class="btn-outline theme-secondary btn-sm" type="submit">Archive</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <form class="tracking-add mt-4" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <h3 class="h6">Add a field</h3>
+    <div class="tracking-add-grid">
+      <label>Name <input class="form-control" name="label" required></label>
+      <label>Type
+        <select class="form-control" name="field_type">
+          {% for value, label in field_types %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Unit <input class="form-control" name="unit" placeholder="optional"></label>
+      <label>Choices <input class="form-control" name="choices" placeholder="for choice fields, separated by commas"></label>
+    </div>
+    <button class="btn-solid btn-styled theme-primary mt-3" type="submit">Add field</button>
+  </form>
+
+  {% if archived %}
+    <div class="mt-4">
+      <h3 class="h6">Archived</h3>
+      <ul class="tracking-fields">
+        {% for field in archived %}
+          <li class="tracking-field">
+            <p class="mb-0">{{ field.label }}</p>
+            <div class="tracking-field-actions">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="restore">
+                <input type="hidden" name="scope" value="{{ scope }}">
+                <input type="hidden" name="field" value="{{ field.id }}">
+                <button class="btn-outline theme-secondary btn-sm" type="submit">Restore</button>
+              </form>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="scope" value="{{ scope }}">
+                <input type="hidden" name="field" value="{{ field.id }}">
+                <button class="btn-outline theme-danger btn-sm" type="submit">Delete and remove values</button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</section>

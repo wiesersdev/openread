@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Tracking · OpenRead{% endblock %}
+{% block content %}
+  <div class="container py-4 tracking-page">
+    <p class="mb-2"><a href="{% url 'accounts:settings' %}">Settings</a></p>
+    <h1 class="h3 mb-2">Tracking</h1>
+    <p class="fg-2 mb-4">Choose what you record about the books and movies on your shelf. Changing a template or hiding a field keeps the values you already saved.</p>
+
+    {% if scope %}
+      <p class="small fg-3 mb-3"><a href="{% url 'accounts:tracking' %}">Books and movies</a></p>
+      {% include "bookshelf/tracking_scope.html" with scope=scope title=title fields=fields hidden=hidden archived=archived current=current templates=templates field_types=field_types %}
+    {% else %}
+      <p>What do you want to change?</p>
+      <h2 class="h6 mt-4 mb-2">Books</h2>
+      <div class="row g-2">
+        <div class="sm:col-6">
+          <a class="btn-outline theme-primary btn-lg w-100" href="?scope=book">Books</a>
+        </div>
+      </div>
+      <h2 class="h6 mt-4 mb-2">Movies</h2>
+      <div class="row g-2">
+        <div class="sm:col-6">
+          <a class="btn-outline theme-primary btn-lg w-100" href="?scope=movie">Movies</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

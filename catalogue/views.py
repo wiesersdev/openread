@@ -6,6 +6,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from bookshelf.logs import log_context
 from bookshelf.models import OwnedWork, Reading, Watch
 from catalogue.elsewhere import adopt, search_elsewhere
 from catalogue.films import adopt_film, search_films
@@ -124,6 +125,7 @@ def book(request, slug: str):
     context["edition_total"] = sum(row["edition_count"] for row in languages)
     context["edition_label"] = f"{context['edition_total']:,}"
     context["readers"] = readers
+    context.update(log_context(user=request.user, work=work))
     return render(request, "catalogue/book.html", context)
 
 
@@ -289,6 +291,7 @@ def movie(request, slug: str):
     )
     context = _movie_context(request, found)
     context["watchers"] = watchers
+    context.update(log_context(user=request.user, movie=found))
     return render(request, "catalogue/movie.html", context)
 
 
