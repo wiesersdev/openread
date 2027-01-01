@@ -849,11 +849,11 @@ body:has(> .site-top) #flash {
 }
 
 .shelf-section {
-  margin: 0 0 1.75rem;
+  margin: 0 0 0.85rem;
 }
 
 .shelf-section-title {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.45rem;
   font-size: 0.95rem;
   font-weight: 650;
 }
@@ -863,7 +863,7 @@ body:has(> .site-top) #flash {
   gap: 0.7rem;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.1rem 0 0.45rem;
+  padding: 0.1rem 0 0.15rem;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
