@@ -5,13 +5,13 @@
   <script src="{% static 'js/title-log.js' %}"></script>
 {% endblock %}
 {% block content %}
-  <div class="container py-5 book-page">
+  <div class="container py-4 book-page">
     <header class="text-center">
-      <div class="book-hero-cover mx-auto mb-4">
+      <div class="book-hero-cover mx-auto mb-3">
         {% include "includes/cover.html" with src=book.cover title=book.title author=book.authors %}
       </div>
       <h1 class="book-title fw-bold mb-2">{{ book.title }}</h1>
-      <p class="fs-lg mb-1">
+      <p class="book-byline mb-1">
         {% for slug, name in book.author_links %}
           <a class="book-author text-decoration-none" href="{% url 'catalogue:author' slug %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}
         {% empty %}Unknown author{% endfor %}
@@ -24,7 +24,7 @@
           <span>{{ span }}</span>
         {% endif %}
       </p>
-      <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4">
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-3">
         {% include "includes/book_status.html" %}
         {% include "includes/book_owned.html" %}
       </div>

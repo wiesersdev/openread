@@ -1,5 +1,5 @@
 {% if stops %}
-  <section class="track-rail mt-5" id="track-rail" aria-label="The stops, in order"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <section class="track-rail mt-4" id="track-rail" aria-label="The stops, in order"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
     <div class="track-rail-toolbar">
       <button class="track-rail-shift" type="button" data-shift="-1" aria-label="Previous stops" hidden>
         {% include "includes/icon.html" with name="arrow-left" %}

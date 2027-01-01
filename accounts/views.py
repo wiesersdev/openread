@@ -22,7 +22,7 @@ def profile(request, handle: str):
     languages = reading_languages(request)
     shelves = public_shelves(user=reader, languages=languages)
     tracks = public_tracks(user=reader)
-    known, tracks_finished = known_tracks(user=reader)
+    known, tracks_finished = known_tracks(user=reader, viewer=request.user)
     spoken = [language_name(code) for code in reader.languages]
     return render(
         request,

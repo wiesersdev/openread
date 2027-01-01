@@ -56,6 +56,7 @@ const release = (button) => {
 let pending = null;
 
 document.addEventListener("submit", (event) => {
+  if (event.defaultPrevented) return;
   const button = event.submitter;
   if (!(button instanceof HTMLButtonElement)) return;
   const form = event.target;

@@ -12,7 +12,7 @@ RATING_SCORES = tuple(Decimal("0.25") * step for step in range(1, 21))
 
 
 class Track(TimeStampedModel):
-    """A reading track. Ours have no owner. A reader's own track is shared by its link."""
+    """A reading track. Ours have no owner. A reader's own track stays private until they make it public."""
 
     slug = models.SlugField(max_length=120, unique=True)
     owner = models.ForeignKey(
@@ -32,6 +32,7 @@ class Track(TimeStampedModel):
     source_url = models.URLField(blank=True)
     position = models.IntegerField(default=0)
     retired_at = models.DateTimeField(null=True, blank=True)
+    is_public = models.BooleanField(default=False)
 
     class Meta:
         db_table = "tracks"
@@ -49,6 +50,10 @@ class Track(TimeStampedModel):
     @property
     def is_retired(self) -> bool:
         return self.retired_at is not None
+
+    @property
+    def is_listed(self) -> bool:
+        return self.owner_id is None or self.is_public
 
 
 class TrackStop(models.Model):

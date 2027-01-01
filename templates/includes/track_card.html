@@ -24,7 +24,7 @@
           {% if movie_count %}{% include "includes/media_kind.html" with kind="movie" %}{% endif %}
         </span>
       {% endif %}
-      <span>{% if progress %}{{ progress }}{% else %}{{ count }}{% endif %}{% if span %} · {{ span }}{% endif %}</span>
+      <span>{% if progress %}{{ progress }}{% else %}{{ count }}{% endif %}</span>
     </span>
     {% if show_progress %}
       <span class="track-card-meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ done }}" aria-label="{{ done }} of {{ total }} finished">

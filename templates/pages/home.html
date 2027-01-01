@@ -2,21 +2,21 @@
 {% load openread %}
 {% block title %}Explore a topic, track what you read and watch · OpenRead{% endblock %}
 {% block content %}
-  <section class="bg-body text-center py-12" aria-label="Introduction">
+  <section class="home-hero bg-body text-center py-8" aria-label="Introduction">
     <div class="container">
-      <h1 class="fs-4xl fw-bold lg:col-9 mx-auto mb-4">Explore a topic.<br>Track what you read and watch.</h1>
+      <h1 class="fw-bold lg:col-9 mx-auto mb-3">Explore a topic.<br>Track what you read and watch.</h1>
       <div class="lg:col-8 mx-auto">
-        <p class="fs-lg fg-2 mb-4">Follow a track through a subject, books and movies in order. Mark each one Want, in progress, or Finished.</p>
+        <p class="page-lead fg-2 mb-3">Follow a track through a subject, books and movies in order. Mark each one Want, in progress, or Finished.</p>
         <div class="d-grid gap-2 sm:d-flex justify-content-center mb-3">
-          <a class="btn-solid btn-styled theme-primary btn-lg px-4" href="{% url 'discover' %}">Discover</a>
-          <a class="btn-outline theme-secondary btn-lg px-4" href="{% url 'bookshelf:index' %}">Your shelf</a>
+          <a class="btn-solid btn-styled theme-primary px-4" href="{% url 'discover' %}">Discover</a>
+          <a class="btn-outline theme-secondary px-4" href="{% url 'bookshelf:index' %}">Your shelf</a>
         </div>
         <p class="small fg-3 mb-0">{{ track_count }} reading tracks · {{ tag_count }} tags</p>
       </div>
     </div>
   </section>
 
-  <section class="bg-1 py-12" aria-label="Reading tracks">
+  <section class="bg-1 py-8" aria-label="Reading tracks">
     <div class="container text-center">
       <h2 class="h3">Tracks</h2>
       <p class="fg-2">Start here. Each track is one subject, a handful of books and movies, in order.</p>
@@ -36,7 +36,7 @@
     </div>
   </section>
 
-  <section class="bg-body py-12 text-center" aria-label="How it works">
+  <section class="bg-body py-8 text-center" aria-label="How it works">
     <div class="container">
       <h2 class="h3">What to do</h2>
       <p class="fg-2 mb-5">Two jobs. Explore a topic, then keep track of what you take in.</p>
@@ -60,7 +60,7 @@
     </div>
   </section>
 
-  <section class="bg-1 py-12" aria-label="Your reading">
+  <section class="bg-1 py-8" aria-label="Your reading">
     <div class="container">
       <div class="text-center">
         <h2 class="h3">Track your shelf</h2>
@@ -90,7 +90,7 @@
     </div>
   </section>
 
-  <section class="bg-body py-12" aria-label="A single book">
+  <section class="bg-body py-8" aria-label="A single book">
     <div class="container text-center">
       <h2 class="h3">Or start with one book</h2>
       <p class="fg-2 lg:col-8 mx-auto">A track is the way in. A single book still belongs on your shelf. It reads quickly and the story pulls you along. A good first book on a track.</p>
@@ -100,13 +100,13 @@
     </div>
   </section>
 
-  <section class="bg-1 text-center py-12" aria-label="Make a track">
+  <section class="bg-1 text-center py-8" aria-label="Make a track">
     <div class="container">
       <h2 class="h3">Know a subject well?</h2>
-      <p class="fs-lg fg-2 lg:col-6 mx-auto mb-4">Put the books and movies that taught you the most in order. That track is how someone else starts the same subject.</p>
+      <p class="page-lead fg-2 lg:col-6 mx-auto mb-4">Put the books and movies that taught you the most in order. That track is how someone else starts the same subject.</p>
       <div class="d-grid gap-2 sm:d-flex justify-content-center">
-        <a class="btn-solid btn-styled theme-primary btn-lg px-4" href="{% url 'discover' %}">Explore tracks</a>
-        <a class="btn-outline theme-secondary btn-lg px-4" href="{% url 'account_signup' %}">Create a track</a>
+        <a class="btn-solid btn-styled theme-primary px-4" href="{% url 'discover' %}">Explore tracks</a>
+        <a class="btn-outline theme-secondary px-4" href="{% url 'account_signup' %}">Create a track</a>
       </div>
     </div>
   </section>

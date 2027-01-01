@@ -1,13 +1,7 @@
 // Swaps wait on the server. Paint the placeholders the moment the request
-// leaves, so a tab or a shelf does not sit on the previous list.
+// leaves, so Discover does not sit on the previous list.
 
-const caps = { books: 24, tracks: 25 };
-
-const shownCount = (node) => {
-  if (!node) return null;
-  const digits = node.textContent.replace(/[^\d]/g, "");
-  return digits ? Number(digits) : null;
-};
+const caps = { books: 24, tracks: 24 };
 
 const paint = (id, templateId, count) => {
   const slot = document.getElementById(id);
@@ -33,12 +27,8 @@ const activatePill = (link) => {
   if (!row) return;
   row.querySelectorAll(":scope > a").forEach((pill) => {
     const on = pill === link;
-    if (pill.classList.contains("chip") || pill.classList.contains("shelf-tab")) {
+    if (pill.classList.contains("chip")) {
       pill.classList.toggle("is-active", on);
-      if (pill.classList.contains("shelf-tab")) {
-        if (on) pill.setAttribute("aria-current", "page");
-        else pill.removeAttribute("aria-current");
-      }
       return;
     }
     pill.classList.toggle("btn-solid", on);
@@ -54,26 +44,12 @@ const activatePill = (link) => {
   });
 };
 
-const showShelf = (elt) => {
-  const url = elt.getAttribute("hx-get") || "";
-  const shelf = new URLSearchParams(url.split("?")[1] || "").get("shelf");
-  const count = elt.matches("a") ? elt.querySelector(".shelf-tab-count") : null;
-  paint(
-    "shelf-results",
-    shelf === "tracks" ? "placeholder-shelf-tracks" : "placeholder-shelf-books",
-    elt.matches("a") ? (shownCount(count) ?? 0) : null,
-  );
-  if (elt.matches("a")) activatePill(elt);
-};
-
 const failed = (target) => {
   if (!target) return;
   const slot =
     target.id === "results" || target.id === "discover-body"
       ? document.getElementById("results")
-      : target.id === "bookshelf-body"
-        ? document.getElementById("shelf-results")
-        : null;
+      : null;
   if (!slot) return;
   slot.removeAttribute("aria-busy");
   slot.replaceChildren();
@@ -96,7 +72,6 @@ document.body.addEventListener("htmx:beforeRequest", (event) => {
   if (!(elt instanceof Element)) return;
   const target = elt.getAttribute("hx-target");
   if (target === "#results" || target === "#discover-body") showDiscover(elt);
-  else if (target === "#bookshelf-body") showShelf(elt);
   else if (target === "#picker" || target === "#book-picker") showPicker(target);
 });
 

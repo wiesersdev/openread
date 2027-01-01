@@ -322,16 +322,35 @@ footer .footer-brand:hover {
 .page-discover {
   /* Same inset as .container: centered column, then the container padding. */
   --discover-pad: max(0.75rem, calc((100% - min(100% - 2.5rem, 1760px)) / 2 + 0.75rem));
-  padding: 1.5rem var(--discover-pad) 3rem;
+  padding: 1.1rem var(--discover-pad) 2.25rem;
 }
 
 
 .contribute-card {
-  margin-top: 3rem;
-  padding: 1.75rem 1.25rem;
+  margin-top: 2.25rem;
+  padding: 1.25rem 1rem;
   text-align: center;
   border: 1px solid var(--bs-border-color);
-  border-radius: 1rem;
+  border-radius: 0.85rem;
+}
+
+.contribute-card h2 {
+  font-size: 1rem;
+}
+
+.home-hero h1 {
+  font-size: clamp(1.55rem, 3.6vw, 2.25rem);
+  line-height: 1.15;
+}
+
+.home-hero .lead,
+.page-title {
+  font-size: clamp(1.2rem, 2.4vw, 1.45rem);
+  line-height: 1.2;
+}
+
+.page-lead {
+  font-size: 0.95rem;
 }
 
 .book-page {
@@ -341,7 +360,7 @@ footer .footer-brand:hover {
 .title-column {
   display: grid;
   max-width: 36rem;
-  margin: 2.75rem auto 0;
+  margin: 1.75rem auto 0;
 }
 
 .title-block {
@@ -354,7 +373,13 @@ footer .footer-brand:hover {
 }
 
 .book-hero-cover {
-  width: 13rem;
+  width: 9.25rem;
+}
+
+@media (min-width: 768px) {
+  .book-hero-cover {
+    width: 11rem;
+  }
 }
 
 .movie-overview {
@@ -417,8 +442,12 @@ footer .footer-brand:hover {
 }
 
 .book-title {
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  line-height: 1.1;
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+  line-height: 1.15;
+}
+
+.book-byline {
+  font-size: 0.95rem;
 }
 
 .book-author {
@@ -819,35 +848,44 @@ body:has(> .site-top) #flash {
   margin-right: 0.2rem;
 }
 
-.shelf-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.15rem 1.15rem;
+.shelf-section {
+  margin: 0 0 1.75rem;
 }
 
-.shelf-tab {
-  color: var(--bs-fg-3);
+.shelf-section-title {
+  margin: 0 0 0.7rem;
   font-size: 0.95rem;
-  font-weight: 550;
-  text-decoration: none;
-  padding: 0.2rem 0;
-  border-bottom: 1.5px solid transparent;
+  font-weight: 650;
 }
 
-.shelf-tab:hover,
-.shelf-tab.is-active {
-  color: var(--bs-fg-body);
+.shelf-rail {
+  display: flex;
+  gap: 0.7rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.1rem 0 0.45rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
 }
 
-.shelf-tab.is-active {
-  border-bottom-color: var(--bs-fg-body);
+.shelf-rail::-webkit-scrollbar {
+  display: none;
 }
 
-.shelf-tab-count {
-  margin-left: 0.3rem;
-  color: var(--bs-fg-3);
-  font-weight: 500;
+.shelf-rail-item {
+  flex: 0 0 auto;
+  width: 6.4rem;
+  scroll-snap-align: start;
+}
+
+.shelf-rail-item .media-poster {
+  width: 100%;
+}
+
+@media (width < 768px) {
+  .shelf-rail-item {
+    width: 5.5rem;
+  }
 }
 
 .shelf-cover-badge {
@@ -946,7 +984,7 @@ body:has(> .site-top) #flash {
 /* A track card: three covers on the track colour, then title, tagline, and media. */
 .track-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.85rem 0.7rem;
 }
 
@@ -967,8 +1005,8 @@ body:has(> .site-top) #flash {
   justify-content: center;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  padding: 0.85rem 0.7rem 0.6rem;
-  border-radius: 0.8rem;
+  padding: 0.65rem 0.5rem 0.45rem;
+  border-radius: 0.55rem;
   transition: transform 0.15s ease-in-out;
 }
 
@@ -1134,9 +1172,9 @@ body:has(> .site-top) #flash {
 }
 
 .track-card-title {
-  margin-top: 0.55rem;
-  font-size: 0.95rem;
-  font-weight: 650;
+  margin-top: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -1148,10 +1186,10 @@ body:has(> .site-top) #flash {
   align-items: baseline;
   gap: 0.4rem;
   min-height: 1.35em;
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
   color: var(--bs-fg-3);
-  font-size: 0.825rem;
-  line-height: 1.35;
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .track-card-tagline {
@@ -1171,7 +1209,7 @@ body:has(> .site-top) #flash {
   align-items: center;
   gap: 0.35rem;
   color: #fff;
-  font-size: 0.74rem;
+  font-size: 0.68rem;
   font-weight: 550;
   line-height: 1.3;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
@@ -1208,10 +1246,10 @@ body:has(> .site-top) #flash {
 }
 
 .track-card-band-lg {
-  padding: 6rem 1.25rem 8px;
-  min-height: 18rem;
+  padding: 2.15rem 1rem 8px;
+  min-height: 10.5rem;
   border: 1px solid var(--bs-border-color);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
 }
 
 .track-shelf-on-field::after,
@@ -1454,9 +1492,18 @@ body:has(> .site-top) #flash {
   transition: margin 0.2s ease-in-out;
 }
 
-.track-card-band:hover .track-card-cover,
-.track-shelf-on-field:hover .track-card-cover {
+.track-card-band-lg .track-card-cover {
+  width: min(var(--cover-width, 12%), 8.75rem);
+  margin: 0 calc(min(var(--cover-width, 12%), 8.75rem) * var(--cover-overlap, 0.05) * -1);
+}
+
+.track-card-band:hover .track-card-cover {
   margin: 0 calc(var(--cover-width, 26%) * var(--cover-spread, 0.02) * -1);
+}
+
+.track-card-band-lg:hover .track-card-cover,
+.track-shelf-on-field:hover .track-card-cover {
+  margin: 0 calc(min(var(--cover-width, 12%), 8.75rem) * var(--cover-spread, 0.02) * -1);
 }
 
 .track-shelf-img {
@@ -1476,21 +1523,9 @@ body:has(> .site-top) #flash {
   z-index: 21;
 }
 
-@media (width < 1400px) {
-  .track-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (width < 1200px) {
-  .track-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (width < 992px) {
   .track-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1509,16 +1544,18 @@ body:has(> .site-top) #flash {
 
 .track-page-kicker {
   color: var(--bs-fg-3);
+  font-size: 0.84rem;
+  line-height: 1.45;
 }
 
 .track-page-title {
-  font-size: clamp(2.75rem, 6vw, 4.5rem);
-  font-weight: 700;
-  line-height: 1.05;
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.15;
 }
 
 .track-page-tagline {
-  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-size: 1rem;
 }
 
 .track-page-lead {
@@ -1532,12 +1569,12 @@ body:has(> .site-top) #flash {
 
 .track-tag {
   display: inline-block;
-  padding: 0.35em 0.8em;
+  padding: 0.22em 0.65em;
   border: 1px solid var(--bs-border-color);
   border-radius: 50rem;
   background: var(--bs-bg-body);
   color: var(--bs-fg-body);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   text-decoration: none;
 }
@@ -1561,10 +1598,10 @@ body:has(> .site-top) #flash {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 8.75rem;
-  padding: 0.72rem 1.55rem;
+  min-width: 7.5rem;
+  padding: 0.52rem 1.15rem;
   border: 0;
-  border-radius: 0.7rem;
+  border-radius: 0.6rem;
   background: var(--bs-fg-body);
   color: var(--bs-bg-body);
   font-weight: 650;
@@ -1647,7 +1684,7 @@ body:has(> .site-top) #flash {
   place-items: center;
   width: 100%;
   height: 100%;
-  font-size: 1.7rem;
+  font-size: 1.25rem;
   line-height: 1;
   transform-origin: center;
   transition: transform 140ms ease;
@@ -1689,8 +1726,8 @@ body:has(> .site-top) #flash {
 
 .track-star {
   position: relative;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 1.7rem;
+  height: 1.7rem;
 }
 
 .track-star:hover .track-star-face,
@@ -1726,12 +1763,12 @@ body:has(> .site-top) #flash {
 
 @media (hover: none) {
   .track-star {
-    width: 2.55rem;
-    height: 2.55rem;
+    width: 2.15rem;
+    height: 2.15rem;
   }
 
   .track-star-face {
-    font-size: 2.05rem;
+    font-size: 1.45rem;
   }
 }
 
@@ -1793,8 +1830,8 @@ body:has(> .site-top) #flash {
 }
 
 .track-finding-body {
-  font-size: 1.0625rem;
-  line-height: 1.65;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
 .track-replies {
@@ -1813,6 +1850,21 @@ body:has(> .site-top) #flash {
 
 .track-reply summary:hover {
   color: var(--bs-fg-body);
+}
+
+.track-note-delete {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bs-fg-3);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.track-note-delete:hover,
+.track-note-delete:focus-visible {
+  color: var(--bs-danger-fg);
 }
 
 .track-rail {
@@ -1877,7 +1929,7 @@ body:has(> .site-top) #flash {
 
 .track-stop {
   flex: 0 0 auto;
-  width: calc((100cqw - var(--track-gap)) / 2.5);
+  width: calc((100cqw - 2 * var(--track-gap)) / 3.25);
   scroll-snap-align: start;
 }
 
@@ -1923,7 +1975,7 @@ body:has(> .site-top) #flash {
   -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--bs-fg-body);
-  font-size: 0.95rem;
+  font-size: 0.84rem;
   line-height: 1.25;
   text-decoration: none;
 }
@@ -1932,7 +1984,7 @@ body:has(> .site-top) #flash {
 .track-stop-note,
 .track-skip {
   color: var(--bs-fg-3);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 .track-stop-note {
@@ -2414,32 +2466,49 @@ body:has(> .site-top) #flash {
   }
 
   .page-discover {
-    --discover-pad: 0.75rem;
-    padding-top: 1.15rem;
+    --discover-pad: 0.7rem;
+    padding-top: 0.85rem;
   }
 
   .track-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem 0.65rem;
+    gap: 0.7rem 0.55rem;
   }
 
   .track-card-art {
-    padding: 0.7rem 0.5rem 0.5rem;
+    padding: 0.55rem 0.4rem 0.4rem;
+  }
+
+  .track-card-title {
+    font-size: 0.8rem;
   }
 
   .track-card-foot {
-    left: 0.42rem;
-    right: 0.42rem;
-    gap: 0.22rem;
-    font-size: 0.68rem;
+    left: 0.38rem;
+    right: 0.38rem;
+    gap: 0.2rem;
+    font-size: 0.62rem;
   }
 
   .track-card-band-lg {
     --cover-width: var(--cover-width-sm);
     --cover-overlap: var(--cover-overlap-sm);
     --cover-spread: var(--cover-spread-sm);
-    min-height: 16.5rem;
-    padding: 3.5rem 0.75rem 8px;
+    min-height: 8.75rem;
+    padding: 1.55rem 0.65rem 8px;
+  }
+
+  .track-card-band-lg .track-card-cover {
+    width: min(var(--cover-width, 28%), 5.75rem);
+    margin: 0 calc(min(var(--cover-width, 28%), 5.75rem) * var(--cover-overlap, 0.05) * -1);
+  }
+
+  .track-page-title {
+    font-size: 1.4rem;
+  }
+
+  .book-title {
+    font-size: 1.3rem;
   }
 }
 

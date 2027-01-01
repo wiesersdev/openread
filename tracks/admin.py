@@ -11,8 +11,8 @@ class TrackStopInline(admin.TabularInline):
 
 @admin.register(Track)
 class TrackAdmin(admin.ModelAdmin):
-    list_display = ("title", "slug", "owner", "position", "retired_at")
-    list_filter = ("retired_at",)
+    list_display = ("title", "slug", "owner", "is_public", "position", "retired_at")
+    list_filter = ("is_public", "retired_at")
     search_fields = ("title", "slug")
     autocomplete_fields = ("owner",)
     inlines = [TrackStopInline]

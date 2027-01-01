@@ -229,6 +229,8 @@ def test_signed_out_readers_see_the_community_rating(client, reader, book):
 
 def test_a_community_track_shows_its_rating(client, reader, book):
     track = track_create(owner=reader, title="Ada list", description="A pair.", works=[book])
+    track.is_public = True
+    track.save(update_fields=["is_public"])
     TrackRating.objects.create(user=reader, track=track, score=Decimal("4.5"))
     page = client.get(reverse("tracks:detail", args=[track.slug])).content.decode()
     assert "Ada list" in page

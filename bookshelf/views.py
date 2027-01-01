@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -13,175 +12,145 @@ from bookshelf.models import OwnedWork, Reading, Watch
 from bookshelf.services import import_statuses, import_watches, owned_set, reading_set, watch_set
 from catalogue.models import Movie, Work
 from catalogue.selectors import present_movie, present_work, works_for_cards
-from common.http import current_query, htmx_response, login_required, on_path, partial_htmx
+from common.http import htmx_response, login_required, on_path, partial_htmx
 from common.languages import reading_languages
 from tracks.models import Track, TrackFollow
-from tracks.selectors import mark_track_cards, progress_summary, tracks_for_cards
-
-SHELVES = (
-    ("reading", "In progress"),
-    ("want", "Want"),
-    ("finished", "Finished"),
-    ("stopped", "Stopped"),
-    ("owned", "Owned"),
-    ("tracks", "Tracks"),
-)
+from tracks.selectors import can_view_track, mark_track_cards, progress_summary, tracks_for_cards
 
 WATCH_FOR_SHELF = {
-    "reading": [Watch.Status.WATCHING, Watch.Status.PAUSED],
-    "want": [Watch.Status.WANT],
-    "finished": [Watch.Status.WATCHED],
-    "stopped": [Watch.Status.STOPPED],
+    "reading": {Watch.Status.WATCHING, Watch.Status.PAUSED},
+    "want": {Watch.Status.WANT},
+    "finished": {Watch.Status.WATCHED},
+    "stopped": {Watch.Status.STOPPED},
 }
 
-EMPTY = {
-    "reading": "Nothing in progress. Open a book or a movie from Discover and mark it as started.",
-    "want": "Nothing waiting.",
-    "finished": "You haven't finished a book or a movie here yet.",
-    "stopped": "Nothing you've set aside.",
+READING_FOR_SHELF = {
+    "reading": {Reading.Status.READING, Reading.Status.PAUSED},
+    "want": {Reading.Status.WANT},
+    "finished": {Reading.Status.FINISHED},
+    "stopped": {Reading.Status.STOPPED},
 }
 
 
-def _shelf_counts(user) -> dict[str, int]:
-    grouped = {status: 0 for status in Reading.Status.values}
-    rows = Reading.objects.filter(user=user).values("status").annotate(total=Count("id"))
-    for row in rows:
-        grouped[row["status"]] = row["total"]
-    watched = {status: 0 for status in Watch.Status.values}
-    for row in Watch.objects.filter(user=user).values("status").annotate(total=Count("id")):
-        watched[row["status"]] = row["total"]
+def _cards_by_work(languages, work_ids):
+    if not work_ids:
+        return {}
     return {
-        "reading": grouped[Reading.Status.READING]
-        + grouped[Reading.Status.PAUSED]
-        + watched[Watch.Status.WATCHING]
-        + watched[Watch.Status.PAUSED],
-        "want": grouped[Reading.Status.WANT] + watched[Watch.Status.WANT],
-        "finished": grouped[Reading.Status.FINISHED] + watched[Watch.Status.WATCHED],
-        "stopped": grouped[Reading.Status.STOPPED] + watched[Watch.Status.STOPPED],
-        "owned": OwnedWork.objects.filter(user=user).count(),
-        "tracks": TrackFollow.objects.filter(user=user).count() + Track.objects.filter(owner=user).count(),
+        work.id: present_work(work, languages=languages) for work in works_for_cards(languages).filter(id__in=work_ids)
     }
 
 
-def _cards_for(user, languages, statuses, shelf: str):
-    books = [
-        (row.updated_at, present_work(row.work, languages=languages))
-        for row in Reading.objects.filter(user=user, status__in=statuses).select_related("work").order_by("-updated_at")
-    ]
-    work_ids = [card.work.id for _when, card in books]
-    works = {work.id: work for work in works_for_cards(languages).filter(id__in=work_ids)}
-    book_cards = []
-    for when, card in books:
-        work = works.get(card.work.id)
-        if work is not None:
-            book_cards.append((when, present_work(work, languages=languages)))
-    movie_cards = [
-        (row.updated_at, present_movie(row.movie))
-        for row in Watch.objects.filter(user=user, status__in=WATCH_FOR_SHELF.get(shelf, []))
-        .select_related("movie")
-        .order_by("-updated_at")
-    ]
-    mixed = sorted([*book_cards, *movie_cards], key=lambda row: row[0], reverse=True)
+def _mixed_cards(readings, watches, cards_by_work):
+    mixed = []
+    for row in readings:
+        card = cards_by_work.get(row.work_id)
+        if card is not None:
+            mixed.append((row.updated_at, card))
+    for row in watches:
+        mixed.append((row.updated_at, present_movie(row.movie)))
+    mixed.sort(key=lambda row: row[0], reverse=True)
     return [card for _when, card in mixed]
 
 
-def _requested_shelf(request) -> str:
-    shelf = request.GET.get("shelf", "")
-    if not shelf:
-        shelf = current_query(request, "shelf")
-    return shelf
+def _want_rows(user, cards):
+    if not cards:
+        return []
+    follows = TrackFollow.objects.filter(user=user, state=TrackFollow.State.FOLLOWING).select_related("track")
+    summary = progress_summary(user=user, tracks=[follow.track for follow in follows])
+    next_ids = {nxt for _done, _total, nxt in summary.values() if nxt is not None}
+    from tracks.models import TrackStop
+
+    next_stops = {stop.id: stop for stop in TrackStop.objects.filter(id__in=next_ids).only("id", "work_id", "movie_id")}
+    next_works = {stop.work_id for stop in next_stops.values() if stop.work_id}
+    next_movies = {stop.movie_id for stop in next_stops.values() if stop.movie_id}
+    up_next = [
+        card
+        for card in cards
+        if (card.kind == "book" and card.work.id in next_works)
+        or (card.kind == "movie" and card.movie.id in next_movies)
+    ]
+    picks = [card for card in cards if card not in up_next]
+    return [{"card": card, "up_next": True} for card in up_next] + [{"card": card, "up_next": False} for card in picks]
+
+
+def _kept_tracks(user):
+    follows = [
+        follow
+        for follow in TrackFollow.objects.filter(user=user).select_related("track").order_by("track__title")
+        if can_view_track(track=follow.track, user=user)
+    ]
+    own = list(Track.objects.filter(owner=user).order_by("-updated_at"))
+    followed_ids = {follow.track_id for follow in follows}
+    kept = [follow.track for follow in follows] + [row for row in own if row.id not in followed_ids]
+    if not kept:
+        return []
+    prepared = {
+        track.id: track
+        for track in mark_track_cards(
+            user=user,
+            tracks=tracks_for_cards(Track.objects.filter(id__in=[track.id for track in kept])),
+        )
+    }
+    order = [
+        TrackFollow.State.FOLLOWING,
+        TrackFollow.State.PAUSED,
+        TrackFollow.State.SAVED,
+        TrackFollow.State.COMPLETED,
+    ]
+    grouped = {state: [] for state in order}
+    for follow in follows:
+        track = prepared.get(follow.track_id)
+        if track is None or follow.state not in grouped:
+            continue
+        grouped[follow.state].append({"track": track})
+    shelf_tracks = [row for state in order for row in grouped[state]]
+    for row in own:
+        track = prepared.get(row.id)
+        if track is None or row.id in followed_ids:
+            continue
+        shelf_tracks.append({"track": track})
+    return shelf_tracks
 
 
 def _shelf_context(request) -> dict:
-    """One shelf at a time. A tab swap used to rebuild every shelf, covers included."""
+    """Every shelf on one page. Cards load in a handful of queries, covers included."""
     languages = reading_languages(request)
-    counts = _shelf_counts(request.user)
-    shelf = _requested_shelf(request)
-    if shelf not in counts:
-        shelf = next((key for key, _label in SHELVES if counts[key]), "reading")
+    user = request.user
+    readings = list(Reading.objects.filter(user=user).order_by("-updated_at"))
+    watches = list(Watch.objects.filter(user=user).select_related("movie").order_by("-updated_at"))
+    owned_rows = list(OwnedWork.objects.filter(user=user).order_by("-created_at"))
+    work_ids = {row.work_id for row in readings} | {row.work_id for row in owned_rows}
+    cards_by_work = _cards_by_work(languages, work_ids)
 
-    reading_now = []
-    want = []
-    finished = []
-    stopped = []
-    owned = []
-    shelf_tracks = []
-    if shelf == "reading":
-        reading_now = _cards_for(request.user, languages, [Reading.Status.READING, Reading.Status.PAUSED], "reading")
-    elif shelf == "want":
-        want = _cards_for(request.user, languages, [Reading.Status.WANT], "want")
-        follows = TrackFollow.objects.filter(user=request.user, state=TrackFollow.State.FOLLOWING).select_related(
-            "track"
+    def shelf_cards(key):
+        return _mixed_cards(
+            [row for row in readings if row.status in READING_FOR_SHELF[key]],
+            [row for row in watches if row.status in WATCH_FOR_SHELF[key]],
+            cards_by_work,
         )
-        summary = progress_summary(user=request.user, tracks=[follow.track for follow in follows])
-        next_ids = {nxt for _done, _total, nxt in summary.values() if nxt is not None}
-        from tracks.models import TrackStop
 
-        next_stops = {
-            stop.id: stop for stop in TrackStop.objects.filter(id__in=next_ids).only("id", "work_id", "movie_id")
-        }
-        next_works = {stop.work_id for stop in next_stops.values() if stop.work_id}
-        next_movies = {stop.movie_id for stop in next_stops.values() if stop.movie_id}
-        up_next = [
-            card
-            for card in want
-            if (card.kind == "book" and card.work.id in next_works)
-            or (card.kind == "movie" and card.movie.id in next_movies)
-        ]
-        picks = [card for card in want if card not in up_next]
-        want = [{"card": card, "up_next": True} for card in up_next] + [
-            {"card": card, "up_next": False} for card in picks
-        ]
-    elif shelf == "finished":
-        finished = _cards_for(request.user, languages, [Reading.Status.FINISHED], "finished")
-    elif shelf == "stopped":
-        stopped = _cards_for(request.user, languages, [Reading.Status.STOPPED], "stopped")
-    elif shelf == "owned":
-        owned_ids = list(OwnedWork.objects.filter(user=request.user).values_list("work_id", flat=True))
-        owned_works = works_for_cards(languages).filter(id__in=owned_ids)
-        owned = [present_work(work, languages=languages) for work in owned_works]
-    else:
-        follows = list(TrackFollow.objects.filter(user=request.user).select_related("track").order_by("track__title"))
-        own = list(Track.objects.filter(owner=request.user).order_by("-updated_at"))
-        followed_ids = {follow.track_id for follow in follows}
-        kept = [follow.track for follow in follows] + [row for row in own if row.id not in followed_ids]
-        prepared = {
-            track.id: track
-            for track in mark_track_cards(
-                user=request.user,
-                tracks=tracks_for_cards(Track.objects.filter(id__in=[track.id for track in kept])),
-            )
-        }
-        order = [
-            TrackFollow.State.FOLLOWING,
-            TrackFollow.State.PAUSED,
-            TrackFollow.State.SAVED,
-            TrackFollow.State.COMPLETED,
-        ]
-        grouped = {state: [] for state in order}
-        for follow in follows:
-            track = prepared.get(follow.track_id)
-            if track is None or follow.state not in grouped:
-                continue
-            grouped[follow.state].append({"track": track})
-        shelf_tracks = [row for state in order for row in grouped[state]]
-        for row in own:
-            track = prepared.get(row.id)
-            if track is None or row.id in followed_ids:
-                continue
-            shelf_tracks.append({"track": track})
+    reading_now = shelf_cards("reading")
+    want = _want_rows(user, shelf_cards("want"))
+    finished = shelf_cards("finished")
+    stopped = shelf_cards("stopped")
+    owned = [cards_by_work[row.work_id] for row in owned_rows if row.work_id in cards_by_work]
+    shelf_tracks = _kept_tracks(user)
 
-    return {
-        "shelf": shelf,
-        "pills": [(key, label, counts[key], f"?shelf={key}") for key, label in SHELVES],
-        "empty": EMPTY.get(shelf, ""),
-        "reading_now": reading_now,
-        "want": want,
-        "finished": finished,
-        "stopped": stopped,
-        "owned": owned,
-        "shelf_tracks": shelf_tracks,
-    }
+    sections = []
+    if reading_now:
+        sections.append({"key": "reading", "label": "In progress", "kind": "books", "cards": reading_now})
+    if want:
+        sections.append({"key": "want", "label": "Want", "kind": "want", "rows": want})
+    if finished:
+        sections.append({"key": "finished", "label": "Finished", "kind": "books", "cards": finished})
+    if stopped:
+        sections.append({"key": "stopped", "label": "Stopped", "kind": "books", "cards": stopped})
+    if owned:
+        sections.append({"key": "owned", "label": "Owned", "kind": "books", "cards": owned})
+    if shelf_tracks:
+        sections.append({"key": "tracks", "label": "Tracks", "kind": "tracks", "tracks": shelf_tracks})
+
+    return {"sections": sections, "empty": not sections}
 
 
 def _shelf_oob(request) -> list[str]:

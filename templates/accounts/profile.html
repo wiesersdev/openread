@@ -5,7 +5,7 @@
   <div class="container py-5">
     <header class="text-center">
       <div class="d-flex justify-content-center mb-4">
-        <span class="avatar theme-primary" style="--bs-avatar-size: 8rem;">
+        <span class="avatar theme-primary" style="--bs-avatar-size: 5.5rem;">
           {% if reader.photo %}
             <img class="avatar-img" src="{{ reader.photo.url }}" alt="">
           {% else %}
@@ -13,8 +13,8 @@
           {% endif %}
         </span>
       </div>
-      <h1 class="fs-4xl fw-bold mb-2">{{ reader.name }}</h1>
-      {% if about %}<p class="fs-lg mb-1">{{ about }}</p>{% endif %}
+      <h1 class="page-title fw-bold mb-2">{{ reader.name }}</h1>
+      {% if about %}<p class="page-lead mb-1">{{ about }}</p>{% endif %}
       <p class="small fg-3 mt-2 mb-0">
         {% if spoken %}Talks in {{ spoken|join:", " }} · {% endif %}
         {{ books_read }} finished
@@ -30,11 +30,11 @@
 
       <div class="mx-auto mt-5" style="max-width: 40rem;">
         {% if reader.bio %}
-          <p class="fs-lg">{{ reader.bio|linebreaksbr }}</p>
+          <p class="page-lead">{{ reader.bio|linebreaksbr }}</p>
         {% elif mine %}
-          <p class="fs-lg fg-3">No bio yet. <a href="{% url 'accounts:settings' %}">Tell other readers about yourself</a>.</p>
+          <p class="page-lead fg-3">No bio yet. <a href="{% url 'accounts:settings' %}">Tell other readers about yourself</a>.</p>
         {% else %}
-          <p class="fs-lg fg-3">{{ first_name }} hasn't written a bio yet.</p>
+          <p class="page-lead fg-3">{{ first_name }} hasn't written a bio yet.</p>
         {% endif %}
         {% if reader.study_fields %}
           <div class="d-flex flex-wrap justify-content-center gap-1">

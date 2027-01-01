@@ -1,4 +1,4 @@
-<section class="track-community mx-auto mt-5" id="notes"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+<section class="track-community mx-auto mt-4" id="notes"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   <div class="track-activity">
     {% if activity %}
       <div class="avatar-stack">
@@ -109,9 +109,9 @@
               </form>
             {% endif %}
             {% if request.user.id == post.user_id or can_moderate %}
-              <form method="post" action="{% url 'tracks:post_delete' track.slug post.id %}" hx-post="{% url 'tracks:post_delete' track.slug post.id %}" hx-target="#notes" hx-swap="outerHTML" onsubmit="return confirm('Delete this note?');">
+              <form method="post" action="{% url 'tracks:post_delete' track.slug post.id %}" hx-post="{% url 'tracks:post_delete' track.slug post.id %}" hx-target="#notes" hx-swap="outerHTML" hx-confirm="Delete this note?">
                 {% csrf_token %}
-                <button class="btn-text theme-danger" type="submit">Delete</button>
+                <button class="track-note-delete" type="submit">Delete</button>
               </form>
             {% endif %}
           </div>

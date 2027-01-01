@@ -3,7 +3,19 @@
   <div class="alert theme-danger">{{ form.non_field_errors }}</div>
 {% endif %}
 {% for field in form %}
-  {% if field.name == "backdrop" %}
+  {% if field.name == "visibility" %}
+    <fieldset class="mb-3">
+      <legend class="form-label fs-6 mb-2">{{ field.label }}</legend>
+      {% for choice in field %}
+        <div class="form-check">
+          {{ choice.tag }}
+          <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+        </div>
+      {% endfor %}
+      <div class="form-text" data-visibility-help>{% if field.value == "public" %}Anyone can find this track on Discover.{% else %}Only you can open this track.{% endif %}</div>
+      {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </fieldset>
+  {% elif field.name == "backdrop" %}
     <fieldset class="mb-3">
       <legend class="form-label fs-6 mb-2">Background</legend>
       <div class="track-backdrop-choices">

@@ -2,13 +2,19 @@
 {% load static openread %}
 {% block title %}{{ track.title }} · OpenRead{% endblock %}
 {% block content %}
-  <div class="container py-5 track-page">
+  <div class="container py-4 track-page">
     {% track_shelf track large=True %}
 
-    <header class="text-center mt-5">
+    <header class="text-center mt-3">
       <p class="track-page-kicker mb-2">
         <span class="media-meta">
-          {% if track.owner_id %}<span>Your track</span>{% endif %}
+          {% if track.owner_id %}
+            {% if request.user.id == track.owner_id %}
+              <span>{% if track.is_public %}Public{% else %}Private{% endif %}</span>
+            {% else %}
+              <span><a href="{{ track.owner.get_absolute_url }}">{{ track.owner.name }}</a></span>
+            {% endif %}
+          {% endif %}
           {% if book_count or movie_count %}
             <span class="media-kinds">
               {% if book_count %}{% include "includes/media_kind.html" with kind="book" %}{% endif %}
@@ -18,14 +24,14 @@
           <span>{% if movie_count and book_count %}{{ total }} item{{ total|pluralize }}{% elif movie_count %}{{ movie_count }} movie{{ movie_count|pluralize }}{% else %}{{ total }} book{{ total|pluralize }}{% endif %}{% if span %} · {{ span }}{% endif %}{% if track.is_retired %} · retired{% endif %}</span>
         </span>
       </p>
-      <h1 class="track-page-title mb-3">{{ track.title }}</h1>
-      <p class="track-rating-summary mb-3" id="track-rating-summary"{% if not rating_count %} hidden{% endif %}>
+      <h1 class="track-page-title mb-2">{{ track.title }}</h1>
+      <p class="track-rating-summary mb-2" id="track-rating-summary"{% if not rating_count %} hidden{% endif %}>
         {% include "includes/rating_stars.html" with stars=rating_stars %}
         <span class="track-rating-summary-text">{% if rating_count %}{{ rating_average }} · {{ rating_count }} rating{{ rating_count|pluralize }}{% endif %}</span>
       </p>
       <div class="track-page-lead mx-auto">
-        {% if track.tagline %}<p class="track-page-tagline mb-3">{{ track.tagline }}</p>{% endif %}
-        {% if track.description %}<p class="track-page-kicker mb-3">{{ track.description }}</p>{% endif %}
+        {% if track.tagline %}<p class="track-page-tagline mb-2">{{ track.tagline }}</p>{% endif %}
+        {% if track.description %}<p class="track-page-kicker mb-2">{{ track.description }}</p>{% endif %}
         {% if track.tags %}
           <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
             {% for tag in track.tags %}

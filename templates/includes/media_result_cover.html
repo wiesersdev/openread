@@ -17,6 +17,7 @@
         {% if author %}<span class="cover-fallback-author">{{ author }}</span>{% endif %}
       </span>
     </span>
+    {% if badge %}<span class="shelf-cover-badge">{{ badge }}</span>{% endif %}
     {% include "includes/media_kind.html" with kind=kind %}
   </div>
 </div>

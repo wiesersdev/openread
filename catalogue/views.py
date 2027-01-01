@@ -1,5 +1,6 @@
 from urllib.parse import urlencode
 
+from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
@@ -34,7 +35,8 @@ def _book_context(request, work, *, track_cards: bool = True):
         reading = Reading.objects.filter(user=request.user, work=work).first()
         owned = OwnedWork.objects.filter(user=request.user, work=work).exists()
     on_tracks = (
-        Track.objects.filter(stops__work=work, owner__isnull=True, retired_at__isnull=True)
+        Track.objects.filter(stops__work=work, retired_at__isnull=True)
+        .filter(Q(owner__isnull=True) | Q(is_public=True))
         .distinct()
         .order_by("position", "title")
     )
@@ -268,7 +270,8 @@ def _movie_context(request, movie):
     if request.user.is_authenticated:
         watch = Watch.objects.filter(user=request.user, movie=movie).first()
     on_tracks = (
-        Track.objects.filter(stops__movie=movie, owner__isnull=True, retired_at__isnull=True)
+        Track.objects.filter(stops__movie=movie, retired_at__isnull=True)
+        .filter(Q(owner__isnull=True) | Q(is_public=True))
         .distinct()
         .order_by("position", "title")
     )
