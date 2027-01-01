@@ -45,6 +45,15 @@
 {% endblock %}
 {% block extra_body %}
   <script>
+    const visibilityHelp = document.querySelector("[data-visibility-help]");
+    document.querySelectorAll("input[name=visibility]").forEach((input) => {
+      input.addEventListener("change", () => {
+        if (!visibilityHelp) return;
+        visibilityHelp.textContent = input.value === "public"
+          ? "Anyone can find this track on Discover."
+          : "Only you can open this track.";
+      });
+    });
     const photoInput = document.querySelector("input[name=backdrop][value=photo]");
     const photoChoice = photoInput && photoInput.closest(".track-backdrop-choice");
     const picture = document.getElementById("id_image");

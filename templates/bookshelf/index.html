@@ -2,10 +2,10 @@
 {% load openread %}
 {% block title %}Shelf · OpenRead{% endblock %}
 {% block content %}
-  <div class="container py-5">
+  <div class="container py-4">
     <header class="text-center mx-auto mb-4" style="max-width: 36rem;">
-      <h1 class="fs-2xl fw-bold mb-2">Shelf</h1>
-      <p class="fg-2 mb-3">What you're reading and watching, what you want next, and the tracks you keep.</p>
+      <h1 class="page-title fw-bold mb-2">Shelf</h1>
+      <p class="page-lead fg-2 mb-3">What you're reading and watching, what you want next, and the tracks you keep.</p>
       <div class="d-flex flex-wrap justify-content-center gap-2">
         <form method="post" action="{% url 'tracks:create' %}">
           {% csrf_token %}
@@ -15,64 +15,44 @@
       </div>
     </header>
     {% partialdef bookshelf-body inline %}
-    <div id="bookshelf-body" hx-sync="this:replace">
-      <nav class="shelf-tabs mb-5" aria-label="Shelf">
-        {% for key, label, count, href in pills %}
-          <a class="shelf-tab{% if shelf == key %} is-active{% endif %}"
-             href="{{ href }}"
-             hx-get="{% url 'bookshelf:index' %}{{ href }}"
-             hx-target="#bookshelf-body" hx-swap="outerHTML" hx-push-url="true"
-             {% if shelf == key %}aria-current="page"{% endif %}>
-            {{ label }}{% if count %}<span class="shelf-tab-count">{{ count }}</span>{% endif %}
-          </a>
-        {% endfor %}
-      </nav>
-
-      <div id="shelf-results">
-      {% if shelf == "reading" %}
-        {% include "bookshelf/_books.html" with cards=reading_now empty=empty section="shelf-reading" %}
-      {% elif shelf == "want" %}
-        {% if want %}
-          <div class="row g-3 justify-content-center">
-            {% for row in want %}
-              {% if row.up_next %}
-                {% if row.card.kind == "movie" %}
-                  {% include "includes/movie_card.html" with card=row.card compact=True badge="Up next" %}
-                {% else %}
-                  {% include "includes/book_card.html" with card=row.card compact=True badge="Up next" %}
-                {% endif %}
-              {% elif row.card.kind == "movie" %}
-                {% include "includes/movie_card.html" with card=row.card compact=True %}
-              {% else %}
-                {% include "includes/book_card.html" with card=row.card compact=True %}
-              {% endif %}
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="text-center fg-2">{{ empty }} <a href="{% url 'discover' %}">Find a book or a movie</a>.</p>
-        {% endif %}
-      {% elif shelf == "finished" %}
-        {% include "bookshelf/_books.html" with cards=finished empty=empty section="shelf-finished" %}
-      {% elif shelf == "stopped" %}
-        {% include "bookshelf/_books.html" with cards=stopped empty=empty section="shelf-stopped" %}
-      {% elif shelf == "owned" %}
-        {% include "bookshelf/_books.html" with cards=owned empty="You haven't marked a copy as yours." section="shelf-owned" %}
+    <div id="bookshelf-body">
+      {% if empty %}
+        <p class="text-center fg-2">Nothing on your shelf yet. <a href="{% url 'discover' %}">Find a book, a movie, or a track</a>.</p>
       {% else %}
-        {% if shelf_tracks %}
-          <div class="track-grid">
-            {% for row in shelf_tracks %}
-              {% track_card row.track %}
-            {% endfor %}
-          </div>
-        {% endif %}
-        {% if not shelf_tracks %}
-          <p class="text-center fg-2">You aren't keeping a track yet. <a href="{% url 'discover' %}?view=tracks">Find one</a>, or <a href="{% url 'tracks:create' %}">create your own</a>.</p>
-        {% endif %}
+        {% for section in sections %}
+          <section class="shelf-section" id="shelf-{{ section.key }}" aria-labelledby="shelf-{{ section.key }}-heading">
+            <h2 class="shelf-section-title" id="shelf-{{ section.key }}-heading">{{ section.label }}</h2>
+            {% if section.kind == "tracks" %}
+              <div class="track-grid">
+                {% for row in section.tracks %}
+                  {% track_card row.track %}
+                {% endfor %}
+              </div>
+            {% elif section.kind == "want" %}
+              <div class="shelf-rail">
+                {% for row in section.rows %}
+                  <div class="shelf-rail-item">
+                    {% if row.up_next %}
+                      {% include "includes/media_poster.html" with slug=row.card.slug cover=row.card.cover title=row.card.title author=row.card.authors kind=row.card.kind badge="Up next" %}
+                    {% else %}
+                      {% include "includes/media_poster.html" with slug=row.card.slug cover=row.card.cover title=row.card.title author=row.card.authors kind=row.card.kind %}
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="shelf-rail">
+                {% for card in section.cards %}
+                  <div class="shelf-rail-item">
+                    {% include "includes/media_poster.html" with slug=card.slug cover=card.cover title=card.title author=card.authors kind=card.kind %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </section>
+        {% endfor %}
       {% endif %}
-      </div>
     </div>
     {% endpartialdef %}
-    <template id="placeholder-shelf-books">{% include "includes/shelf_book_placeholders.html" with full=1 %}</template>
-    <template id="placeholder-shelf-tracks">{% include "includes/track_placeholders.html" with full=1 %}</template>
   </div>
 {% endblock %}

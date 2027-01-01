@@ -15,6 +15,7 @@ from tracks.community import post_delete as delete_post
 from tracks.forms import FollowForm, NoteForm, ReplyForm, SkipForm, TrackForm
 from tracks.models import Track, TrackFollow, TrackPost
 from tracks.selectors import (
+    can_view_track,
     follow_for,
     follows_in,
     ordered_stops,
@@ -41,7 +42,7 @@ def _year_label(card) -> str:
 
 def detail(request, slug: str, **forms):
     track = track_with_stops(slug)
-    if track is None or (track.is_retired and not _can_see_retired(request, track)):
+    if track is None or not _can_open(request, track):
         raise Http404("No track with that name.")
     return render(request, "tracks/detail.html", _detail_context(request, track, **forms))
 
@@ -155,10 +156,18 @@ def _can_see_retired(request, track: Track) -> bool:
     return TrackFollow.objects.filter(user=request.user, track=track).exists()
 
 
+def _can_open(request, track: Track) -> bool:
+    if not can_view_track(track=track, user=request.user):
+        return False
+    if track.is_retired and not _can_see_retired(request, track):
+        return False
+    return True
+
+
 @login_required
 @require_POST
 def follow(request, slug: str):
-    track = _track_or_404(slug)
+    track = _track_or_404(request, slug)
     form = FollowForm(request.POST)
     if not form.is_valid():
         return HttpResponse("Choose what to do with this track.", status=422)
@@ -200,7 +209,7 @@ def rate(request, slug: str):
 @login_required
 @require_POST
 def skip(request, slug: str, work_slug: str):
-    track = _track_or_404(slug)
+    track = _track_or_404(request, slug)
     work = get_object_or_404(Work, slug=work_slug)
     form = SkipForm(request.POST)
     if not form.is_valid():
@@ -217,7 +226,7 @@ def skip(request, slug: str, work_slug: str):
 @login_required
 @require_POST
 def skip_movie(request, slug: str, movie_slug: str):
-    track = _track_or_404(slug)
+    track = _track_or_404(request, slug)
     movie = get_object_or_404(Movie, slug=movie_slug)
     form = SkipForm(request.POST)
     if not form.is_valid():
@@ -258,6 +267,7 @@ def edit(request, slug: str):
                     items=items,
                     backdrop=form.cleaned_data["backdrop"],
                     image=form.cleaned_data.get("image"),
+                    is_public=form.cleaned_data["visibility"] == "public",
                 )
             except PermissionDenied:
                 raise Http404 from None
@@ -274,6 +284,7 @@ def edit(request, slug: str):
                 "description": track.description,
                 "slugs": ",".join(stop_token(stop) for stop in stops),
                 "backdrop": for_track(track),
+                "visibility": "public" if track.is_public else "private",
             },
         )
         items = [stop.movie if stop.movie_id else stop.work for stop in stops]
@@ -305,16 +316,16 @@ def delete(request, slug: str):
     return redirect("bookshelf:index")
 
 
-def _track_or_404(slug: str) -> Track:
+def _track_or_404(request, slug: str) -> Track:
     track = Track.objects.filter(slug=slug).first()
-    if track is None:
+    if track is None or not _can_open(request, track):
         raise Http404("No track with that name.")
     return track
 
 
 def _own_track(request, slug: str) -> Track:
-    track = _track_or_404(slug)
-    if track.owner_id != request.user.id:
+    track = Track.objects.filter(slug=slug).first()
+    if track is None or track.owner_id != request.user.id:
         raise Http404("No track with that name.")
     return track
 
@@ -336,7 +347,7 @@ def _items_for_tokens(tokens: list[str]):
 
 def _visible_track(request, slug: str) -> Track:
     track = track_with_stops(slug)
-    if track is None or (track.is_retired and not _can_see_retired(request, track)):
+    if track is None or not _can_open(request, track):
         raise Http404("No track with that name.")
     return track
 

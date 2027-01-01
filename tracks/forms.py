@@ -16,6 +16,11 @@ class TrackForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 4}),
     )
     backdrop = forms.ChoiceField(widget=forms.RadioSelect)
+    visibility = forms.ChoiceField(
+        label="Who can see this",
+        choices=[("private", "Private"), ("public", "Public")],
+        widget=forms.RadioSelect,
+    )
     image = forms.ImageField(required=False)
     slugs = forms.CharField(required=False, widget=forms.HiddenInput)
 
@@ -26,6 +31,8 @@ class TrackForm(forms.Form):
         style_fields(self)
         self.fields["backdrop"].widget.attrs.pop("class", None)
         self.fields["backdrop"].widget.attrs.pop("placeholder", None)
+        self.fields["visibility"].widget.attrs.pop("class", None)
+        self.fields["visibility"].widget.attrs.pop("placeholder", None)
         self.fields["image"].widget.attrs.pop("class", None)
         self.fields["image"].widget.attrs.pop("placeholder", None)
 

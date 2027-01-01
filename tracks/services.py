@@ -38,12 +38,14 @@ def track_update(
     items: list[StopItem] | None = None,
     backdrop: str,
     image=None,
+    is_public: bool = False,
 ) -> Track:
     _owned(user, track)
     track.title = title.strip()
     track.description = description.strip()
     track.backdrop = backdrop
-    fields = ["title", "description", "backdrop", "updated_at"]
+    track.is_public = is_public
+    fields = ["title", "description", "backdrop", "is_public", "updated_at"]
     if image is not None:
         track.image.save(_picture_name(track, image), image, save=False)
         fields.append("image")

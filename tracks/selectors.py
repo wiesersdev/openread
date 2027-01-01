@@ -10,7 +10,20 @@ from tracks.models import Track, TrackFollow, TrackPost, TrackRating, TrackSkip,
 
 
 def public_tracks():
-    return Track.objects.filter(owner__isnull=True, retired_at__isnull=True).order_by("position", "title")
+    """Official tracks, and a reader's own track once they make it public."""
+    return (
+        Track.objects.filter(retired_at__isnull=True)
+        .filter(Q(owner__isnull=True) | Q(is_public=True))
+        .order_by("position", "title")
+    )
+
+
+def can_view_track(*, track: Track, user) -> bool:
+    if track.owner_id is None:
+        return True
+    if track.is_public:
+        return True
+    return bool(getattr(user, "is_authenticated", False) and user.id == track.owner_id)
 
 
 def _stops_with_covers():
@@ -38,7 +51,12 @@ def tracks_for_cards(queryset):
 
 
 def track_with_stops(slug: str) -> Track | None:
-    return Track.objects.filter(slug=slug).prefetch_related(Prefetch("stops", queryset=_stops_with_covers())).first()
+    return (
+        Track.objects.filter(slug=slug)
+        .select_related("owner")
+        .prefetch_related(Prefetch("stops", queryset=_stops_with_covers()))
+        .first()
+    )
 
 
 def ordered_stops(track: Track) -> list[TrackStop]:
@@ -328,7 +346,7 @@ def matching_tracks(*, tags: list[str], words: list[str]):
 
 def public_tag_counts(selected: list[str]) -> list[tuple[str, int]]:
     """Tags still on the public tracks the chosen tags leave, most used first."""
-    clauses = ["owner_id IS NULL", "retired_at IS NULL"]
+    clauses = ["retired_at IS NULL", "(owner_id IS NULL OR is_public)"]
     params: list = []
     for tag in selected:
         clauses.append("tags @> %s::varchar[]")

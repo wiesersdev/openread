@@ -23,7 +23,7 @@
      hx-sync="this:drop"
      hx-push-url="false">
 {% endif %}
-  {% include "includes/media_result_cover.html" with src=cover title=title author=author kind=kind %}
+  {% include "includes/media_result_cover.html" with src=cover title=title author=author kind=kind badge=badge %}
   <span class="media-poster-title">{{ title }}</span>
   {% if author %}<span class="media-poster-meta">{{ author }}</span>{% endif %}
   {% if source %}<span class="media-poster-source">{{ source }}</span>{% endif %}

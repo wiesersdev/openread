@@ -14,7 +14,7 @@
           {% endif %}
         </span>
       </div>
-      <h1 class="fs-2xl fw-bold mb-1">
+      <h1 class="page-title fw-bold mb-1">
         {% if from_openread %}OpenRead{% else %}<a class="text-body text-decoration-none" href="{{ other.get_absolute_url }}">{{ other.name }}</a>{% endif %}
       </h1>
       {% if not from_openread and other.tagline or not from_openread and other.location %}

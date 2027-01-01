@@ -10,9 +10,9 @@
         <div>{{ reply.body|linebreaks }}</div>
         <div class="d-flex flex-wrap gap-2 mt-2">
           {% if request.user.id == reply.user_id or can_moderate %}
-            <form method="post" action="{% url 'tracks:post_delete' track.slug reply.id %}" hx-post="{% url 'tracks:post_delete' track.slug reply.id %}" hx-target="#notes" hx-swap="outerHTML" onsubmit="return confirm('Delete this reply?');">
+            <form method="post" action="{% url 'tracks:post_delete' track.slug reply.id %}" hx-post="{% url 'tracks:post_delete' track.slug reply.id %}" hx-target="#notes" hx-swap="outerHTML" hx-confirm="Delete this reply?">
               {% csrf_token %}
-              <button class="btn-text theme-danger" type="submit">Delete</button>
+              <button class="track-note-delete" type="submit">Delete</button>
             </form>
           {% endif %}
         </div>

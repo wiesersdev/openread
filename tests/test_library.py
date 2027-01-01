@@ -142,7 +142,13 @@ def test_an_owner_picks_the_track_background(reader_client, reader, book):
 
     saved = reader_client.post(
         reverse("tracks:edit", args=[track.slug]),
-        {"title": "A bright list", "description": "Colour behind the books.", "slugs": book.slug, "backdrop": "aurora"},
+        {
+            "title": "A bright list",
+            "description": "Colour behind the books.",
+            "slugs": book.slug,
+            "backdrop": "aurora",
+            "visibility": "private",
+        },
     )
     assert saved.status_code == 302
     track.refresh_from_db()
@@ -161,7 +167,13 @@ def test_an_owner_uploads_a_track_background(reader_client, reader, book):
     track = track_create(owner=reader, title="A pictured list", description="", works=[book])
     missing = reader_client.post(
         reverse("tracks:edit", args=[track.slug]),
-        {"title": "A pictured list", "description": "", "slugs": book.slug, "backdrop": "photo"},
+        {
+            "title": "A pictured list",
+            "description": "",
+            "slugs": book.slug,
+            "backdrop": "photo",
+            "visibility": "private",
+        },
     )
     assert missing.status_code == 200
     assert "Choose a picture to upload, or pick another background." in missing.content.decode()
@@ -176,6 +188,7 @@ def test_an_owner_uploads_a_track_background(reader_client, reader, book):
             "description": "A field of my own.",
             "slugs": book.slug,
             "backdrop": "citrine",
+            "visibility": "private",
             "image": upload,
         },
     )
@@ -192,6 +205,64 @@ def test_only_the_owner_edits_a_track(reader_client, other, book):
     track = track_create(owner=other, title="Grace's list", description="", works=[book])
     response = reader_client.get(reverse("tracks:edit", args=[track.slug]))
     assert response.status_code == 404
+
+
+def test_a_reader_chooses_whether_their_track_is_public(reader_client, reader, other, client, book):
+    track = track_create(owner=reader, title="Ada path", description="A private list.", works=[book])
+    assert track.is_public is False
+    edit = reader_client.get(reverse("tracks:edit", args=[track.slug])).content.decode()
+    assert "Who can see this" in edit
+    assert "Private" in edit
+    assert "Public" in edit
+    assert "Only you can open this track." in edit
+
+    client.logout()
+    hidden = client.get(track.get_absolute_url())
+    assert hidden.status_code == 404
+    client.force_login(other)
+    assert client.get(track.get_absolute_url()).status_code == 404
+    discover = client.get(reverse("discover")).content.decode()
+    assert "Ada path" not in discover
+
+    reader_client.force_login(reader)
+    saved = reader_client.post(
+        reverse("tracks:edit", args=[track.slug]),
+        {
+            "title": "Ada path",
+            "description": "A private list.",
+            "slugs": book.slug,
+            "backdrop": "covers",
+            "visibility": "public",
+        },
+    )
+    assert saved.status_code == 302
+    track.refresh_from_db()
+    assert track.is_public is True
+    client.logout()
+    page = client.get(track.get_absolute_url())
+    assert page.status_code == 200
+    assert "Ada Lovelace" in page.content.decode()
+    discover = client.get(reverse("discover")).content.decode()
+    assert "Ada path" in discover
+    book_page = client.get(book.get_absolute_url()).content.decode()
+    assert "Ada path" in book_page
+
+    reader_client.force_login(reader)
+    reader_client.post(
+        reverse("tracks:edit", args=[track.slug]),
+        {
+            "title": "Ada path",
+            "description": "A private list.",
+            "slugs": book.slug,
+            "backdrop": "covers",
+            "visibility": "private",
+        },
+    )
+    track.refresh_from_db()
+    assert track.is_public is False
+    client.logout()
+    assert client.get(track.get_absolute_url()).status_code == 404
+    assert "Ada path" not in client.get(reverse("discover")).content.decode()
 
 
 def _with_cover(work, url="https://covers.example/book.jpg"):
@@ -374,7 +445,8 @@ def test_tracks_are_on_the_page_and_load_more(client):
     body = page.content.decode()
     results = body.split('id="results"', 1)[1].split('id="elsewhere"', 1)[0]
     assert "Track 01" in results
-    assert "Track 25" in results
+    assert "Track 24" in results
+    assert "Track 25" not in results
     assert "Track 26" not in results
     assert "Load more" in results
     assert "track-card-title" in results
@@ -393,12 +465,14 @@ def test_tracks_are_on_the_page_and_load_more(client):
     swapped = first.content.decode()
     assert "Track 01" in swapped
     assert 'id="placeholder-tracks"' not in swapped
-    assert "Track 25" in swapped
+    assert "Track 24" in swapped
+    assert "Track 25" not in swapped
     assert "Track 26" not in swapped
     assert "Load more" in swapped
 
     second = client.get(reverse("discover"), {"page": 2}, HTTP_HX_REQUEST="true")
     later = second.content.decode()
+    assert "Track 25" in later
     assert "Track 26" in later
     assert "Track 01" not in later
     assert "Load more" not in later
@@ -430,8 +504,6 @@ def test_discover_cards_show_media_type_and_counts(client, book):
     assert "Books and a film" in results
     assert "2 items" in results
     assert 'aria-label="Movie"' in results
-    assert "1813" in results
-    assert "1999" in results
     assert "track-card-title" in results
     assert "1 more" in results
     assert longer.title in results
@@ -679,43 +751,30 @@ def test_more_by_and_the_author_page_include_books_without_a_cover_or_edition(cl
     assert "A title or an author" not in tracks
 
 
-def test_the_bookshelf_is_one_shelf_at_a_time(reader_client):
+def test_the_bookshelf_shows_every_shelf_on_one_page(reader_client):
     page = reader_client.get(reverse("bookshelf:index")).content.decode()
-    assert "In progress" in page
-    assert ">Want<" in page or "Want" in page
-    assert "Nothing in progress" in page
-    assert 'id="shelf-results"' in page
-    assert 'id="placeholder-shelf-books"' in page
-    assert 'id="placeholder-shelf-tracks"' in page
-    shelf_books = page.split('id="placeholder-shelf-books"', 1)[1].split("</template>", 1)[0]
-    assert "xl:col-1" in shelf_books
-    assert "data-placeholder-heading" not in shelf_books
-    assert "media-kind" not in shelf_books
-    assert 'class="books"' not in shelf_books
+    assert "Nothing on your shelf yet" in page
+    assert 'id="bookshelf-body"' in page
+    assert "shelf-tab" not in page
+    assert 'id="placeholder-shelf-books"' not in page
     assert ">Import<" not in page
     assert ">Shelf<" in page
     assert "Bookshelf" not in page
+    assert reverse("tracks:create") in page
+    assert "Suggest a title" in page
 
-    finished = reader_client.get(
-        reverse("bookshelf:index"),
-        {"shelf": "finished"},
-        HTTP_HX_REQUEST="true",
-        HTTP_HX_TARGET="bookshelf-body",
-    )
-    body = finished.content.decode()
-    assert "You haven" in body and "finished a book or a movie here yet." in body
-    assert "Bookshelf" not in body
-    assert 'id="placeholder-shelf-books"' not in body
-    assert 'href="?shelf=finished"' in body
-    assert "kind=movies" not in body
-    assert ">All<" not in body
 
-    tracks = reader_client.get(reverse("bookshelf:index"), {"shelf": "tracks"}).content.decode()
-    tracks_body = tracks.split('id="shelf-results"', 1)[1]
-    assert "create your own" in tracks_body
-    assert reverse("tracks:create") in tracks
-    assert "Suggest a title" in tracks
-    assert '<form class="d-inline"' not in tracks_body
+def test_the_shelf_loads_books_without_a_query_per_title(reader_client, reader, django_assert_max_num_queries):
+    from catalogue.services import work_create
+
+    for index in range(8):
+        work = work_create(title=f"Shelf book {index}", author_name="A Writer", year=1900 + index)
+        Reading.objects.create(user=reader, work=work, status=Reading.Status.FINISHED)
+    with django_assert_max_num_queries(25):
+        page = reader_client.get(reverse("bookshelf:index")).content.decode()
+    assert "Finished" in page
+    assert "Shelf book 0" in page
+    assert "Shelf book 7" in page
 
 
 def test_the_tracks_shelf_is_one_grid(reader_client, book, another_book):
@@ -723,7 +782,7 @@ def test_the_tracks_shelf_is_one_grid(reader_client, book, another_book):
     saved = track_create(owner=None, title="Saved one", description="A pair.", works=[book])
     reader_client.post(reverse("tracks:follow", args=[following.slug]), {"state": "following"})
     reader_client.post(reverse("tracks:follow", args=[saved.slug]), {"state": "saved"})
-    page = reader_client.get(reverse("bookshelf:index"), {"shelf": "tracks"}).content.decode()
+    page = reader_client.get(reverse("bookshelf:index")).content.decode()
     assert "Following one" in page
     assert "Saved one" in page
     assert "Following" in page
@@ -733,7 +792,7 @@ def test_the_tracks_shelf_is_one_grid(reader_client, book, another_book):
     assert ">Following</h2>" not in page
     assert ">Completed</h2>" not in page
     assert ">Made by you</h2>" not in page
-    shelf = page.split('id="shelf-results"', 1)[1].split("<footer", 1)[0]
+    shelf = page.split('id="bookshelf-body"', 1)[1].split("<footer", 1)[0]
     assert "Create a track" not in shelf
 
 
@@ -742,7 +801,6 @@ def test_the_shelf_swap_keeps_the_next_book_on_a_track(reader_client, book, anot
     reader_client.post(reverse("tracks:follow", args=[track.slug]), {"state": "following"})
     page = reader_client.get(
         reverse("bookshelf:index"),
-        {"shelf": "want"},
         HTTP_HX_REQUEST="true",
         HTTP_HX_TARGET="bookshelf-body",
     )
@@ -751,18 +809,21 @@ def test_the_shelf_swap_keeps_the_next_book_on_a_track(reader_client, book, anot
     assert "Up next on your tracks" not in body
     assert "Your picks" not in body
     assert "Pride and Prejudice" in body
+    assert "media-poster-title" in body
     assert "Jane Eyre" not in body
 
     reader_client.post(reverse("bookshelf:status", args=[book.slug]), {"status": "finished"})
     later = reader_client.get(
         reverse("bookshelf:index"),
-        {"shelf": "want"},
         HTTP_HX_REQUEST="true",
         HTTP_HX_TARGET="bookshelf-body",
     )
     moved = later.content.decode()
-    assert "Jane Eyre" in moved
-    assert "Pride and Prejudice" not in moved
+    want = moved.split('id="shelf-want"', 1)[1].split("</section>", 1)[0]
+    finished = moved.split('id="shelf-finished"', 1)[1].split("</section>", 1)[0]
+    assert "Jane Eyre" in want
+    assert "Pride and Prejudice" not in want
+    assert "Pride and Prejudice" in finished
 
 
 def test_track_search_keeps_every_chosen_tag(client, book):

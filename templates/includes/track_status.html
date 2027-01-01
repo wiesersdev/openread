@@ -1,4 +1,4 @@
-<div class="track-status mt-5" id="track-status"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+<div class="track-status mt-3" id="track-status"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   {% if follow and follow.state != "saved" %}
     <div class="track-status-actions">
       {% if follow.state == "following" and next_stop %}
